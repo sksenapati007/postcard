@@ -314,7 +314,9 @@ dialog p{margin:0 0 14px;color:var(--mut)}
 @media(max-width:360px){.slide{padding:8px 18px}.slide h2{font-size:26px}.slide p{font-size:16px}}
 .arw{width:56px;height:56px;min-height:56px;padding:0;border-radius:50%;display:grid;place-items:center;flex:none;box-shadow:0 2px 6px rgb(60 40 10/.15);transition:width .4s cubic-bezier(.22,1,.36,1),background-color .25s cubic-bezier(.22,1,.36,1)}
 #iprev{background:var(--panel)}
-.arw svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.arw svg{display:block;flex:none;width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.arw{line-height:0;-webkit-appearance:none;appearance:none}
+#inext.go{line-height:1.2}
 #inext.go{width:auto;border-radius:999px;padding:0 20px 0 26px;display:flex;align-items:center;gap:10px;white-space:nowrap;font-size:17px}
 </style>
 <dialog id="intro" aria-labelledby="ih0">
@@ -343,7 +345,7 @@ dialog p{margin:0 0 14px;color:var(--mut)}
   </div>
   <div class="dots" id="idots"></div>
   <div class="inav">
-    <button class="btn arw" id="iprev" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7M8 12h12"/></svg></button>
+    <button class="btn arw" id="iprev" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
     <button class="btn pri arw" id="inext" aria-label="Next"></button>
   </div>
 </dialog>
@@ -806,7 +808,7 @@ function introSync(){si=Math.round(track.scrollLeft/Math.max(1,track.clientWidth
   [...dots.children].forEach((d,i)=>d.setAttribute('aria-current',i===si));
   $('#iprev').style.visibility=si?'visible':'hidden';const last=si===slides.length-1,n=$('#inext');
   if(n.dataset.last!==String(last)){n.dataset.last=last;n.classList.toggle('go',last);n.setAttribute('aria-label',last?'Start making':'Next');
-    n.innerHTML=(last?'<span>Start making</span>':'')+'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7M4 12h12"/></svg>'}}
+    n.innerHTML=(last?'<span>Start making</span>':'')+'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>'}}
 track.addEventListener('scroll',()=>requestAnimationFrame(introSync),{passive:true});
 dots.onclick=e=>{const i=[...dots.children].indexOf(e.target.closest('button'));if(i>=0)goSlide(i)};
 const closeIntro=()=>{store.set('pc.intro','1');intro.close()};
