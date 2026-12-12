@@ -1,4 +1,4 @@
-const V='postcard-v1';
+const V='postcard-v2';
 const FILES=['./','index.html','manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png',
  'fonts/caveat.woff2','fonts/homemade-apple.woff2','fonts/dancing-script.woff2','fonts/great-vibes.woff2','fonts/kalam.woff2','fonts/la-belle-aurore.woff2'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(V).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting())));
