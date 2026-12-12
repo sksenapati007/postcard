@@ -149,7 +149,13 @@ details>div{display:grid;gap:4px}
       <button class="btn" id="auto" disabled>Auto-enhance</button>
     </div>
     <input type="file" id="file" accept="image/*" hidden>
-    <label class="row">Zoom<input type="range" data-k="zoom" min="1" max="4" step=".01"><output data-o="zoom"></output></label>
+    <label class="row">Size<input type="range" data-k="zoom" min=".3" max="4" step=".01"><output data-o="zoom"></output></label>
+    <div class="btns" role="group" aria-label="Photo size">
+      <button class="btn" id="zout" aria-label="Make photo smaller">−</button>
+      <button class="btn" id="zin" aria-label="Make photo bigger">+</button>
+      <button class="btn" id="zfit">Fit whole photo</button>
+      <button class="btn" id="zfill">Fill frame</button>
+    </div>
     <details>
       <summary>Adjust colours</summary>
       <div>
@@ -416,7 +422,7 @@ const margin=()=>{const f=frameOf(S.frame);return f[0]==='none'?0:Math.max(f[3],
 const photoArea=()=>{const m=margin();return{x:m,y:m,w:W-2*m,h:H-2*m}};
 function cover(iw,ih,a,z,ox,oy){
   const k=Math.max(a.w/iw,a.h/ih)*z,dw=iw*k,dh=ih*k,mx=(dw-a.w)/2,my=(dh-a.h)/2;
-  return {dw,dh,ox:clamp(ox,-mx,mx),oy:clamp(oy,-my,my),dx:a.x+(a.w-dw)/2,dy:a.y+(a.h-dh)/2};
+  return {dw,dh,ox:clamp(ox,-Math.abs(mx),Math.abs(mx)),oy:clamp(oy,-Math.abs(my),Math.abs(my)),dx:a.x+(a.w-dw)/2,dy:a.y+(a.h-dh)/2};
 }
 
 /* ---------- front ---------- */
@@ -444,7 +450,7 @@ function drawFront(x,exp){
   x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,W,H);
   if(S.frame!=='none')edge(x,S.frame,CARD);
   const a=photoArea();x.save();x.beginPath();x.rect(a.x,a.y,a.w,a.h);x.clip();
-  if(adj){const c=cover(adj.width,adj.height,a,S.zoom,S.ox,S.oy);S.ox=c.ox;S.oy=c.oy;x.drawImage(adj,c.dx+c.ox,c.dy+c.oy,c.dw,c.dh)}
+  if(adj){x.fillStyle=CARD;x.fillRect(a.x,a.y,a.w,a.h);const c=cover(adj.width,adj.height,a,S.zoom,S.ox,S.oy);S.ox=c.ox;S.oy=c.oy;x.drawImage(adj,c.dx+c.ox,c.dy+c.oy,c.dw,c.dh)}
   else placeholder(x,a,exp);
   x.restore();
   if(S.frame==='engraved')engrave(x,a);
@@ -559,7 +565,7 @@ function undo(){
 }
 function syncUI(){
   $$('[data-k]').forEach(e=>{const v=S[e.dataset.k];if(e.type==='checkbox')e.checked=!!v;else e.value=v});
-  $$('[data-o]').forEach(o=>{const v=S[o.dataset.o];o.textContent=o.dataset.o==='zoom'?(+v).toFixed(1)+'×':v});
+  $$('[data-o]').forEach(o=>{const v=S[o.dataset.o];o.textContent=o.dataset.o==='zoom'?Math.round(v*100)+'%':v});
   $$('[data-to]').forEach(e=>e.value=S.to[+e.dataset.to]||'');
   $$('input[type=radio]').forEach(e=>{if(e.name in S)e.checked=S[e.name]===e.value});
   $('#sigdel').hidden=!S.sig;$('#sigbtn').textContent=S.sig?'Redraw signature':'Draw signature';
@@ -576,7 +582,7 @@ function setSide(s,quiet){
   S.side=s;$('#card').classList.toggle('flip',s==='back');$('#tf').setAttribute('aria-pressed',s==='front');$('#tb').setAttribute('aria-pressed',s==='back');
   $$('fieldset[data-side]').forEach(f=>f.hidden=f.dataset.side!==s);
   fc.tabIndex=s==='front'?0:-1;bc.tabIndex=s==='back'?0:-1;
-  $('#gest').textContent=s==='front'?(src?'Drag the photo to frame it, pinch to zoom. Drag the caption or a sticker to move it.':'Tap the card to add your photo.'):'Type your message and address below. Drag stickers or your signature to move them.';
+  $('#gest').textContent=s==='front'?(src?'Drag the photo to move it. Pinch, or use Size, to make it bigger or smaller. Drag the caption or a sticker to place it.':'Tap the card to add your photo.'):'Type your message and address below. Drag stickers or your signature to move them.';
   if(!quiet){sel=null;syncSel();render();commit()}
 }
 
@@ -602,7 +608,7 @@ function trayDraw(){$$('#tray button').forEach(b=>{const k=b.dataset.st,c=b.firs
 document.addEventListener('input',e=>{
   const t=e.target,k=t.dataset.k;
   if(k){S[k]=t.type==='checkbox'?t.checked:t.type==='range'?+t.value:t.value;
-    const o=$(`[data-o="${k}"]`);if(o)o.textContent=k==='zoom'?(+t.value).toFixed(1)+'×':t.value;
+    const o=$(`[data-o="${k}"]`);if(o)o.textContent=k==='zoom'?Math.round(t.value*100)+'%':t.value;
     if(k==='bw')bwSync();
     if('bcws'.includes(k)&&k.length===1)adjustSoon();else render();
     if(t.tagName!=='INPUT'||t.type==='text'||t.type==='checkbox')scheduleCommit();return}
@@ -616,6 +622,11 @@ $('#tf').onclick=()=>setSide('front');$('#tb').onclick=()=>setSide('back');
 $('#undo').onclick=undo;
 $('#reset').onclick=()=>{S.zoom=1;S.ox=S.oy=0;S.b=S.c=S.w=S.s=0;syncUI();adjust();render();commit()};
 $('#auto').onclick=autoEnhance;
+function setZoom(z,keep){if(!src)return toast('Choose a photo first');S.zoom=clamp(+z.toFixed(3),.3,4);if(!keep){S.ox=S.oy=0}$('[data-k=zoom]').value=S.zoom;$('[data-o=zoom]').textContent=Math.round(S.zoom*100)+'%';render();scheduleCommit()}
+const fitZoom=()=>{const a=photoArea();return Math.min(a.w/src.width,a.h/src.height)/Math.max(a.w/src.width,a.h/src.height)};
+$('#zin').onclick=()=>setZoom(S.zoom*1.15,1);$('#zout').onclick=()=>setZoom(S.zoom/1.15,1);
+$('#zfit').onclick=()=>src?setZoom(fitZoom()):toast('Choose a photo first');$('#zfill').onclick=()=>setZoom(1);
+fc.addEventListener('wheel',e=>{if(S.side!=='front'||!adj)return;e.preventDefault();setZoom(S.zoom*Math.exp(-e.deltaY*.0015),1)},{passive:false});
 $('#capcenter').onclick=()=>{S.capX=W/2;S.capY=H-170;render();commit()};
 
 const perm=$('#perm'),file=$('#file');
@@ -651,7 +662,7 @@ for(const c of [fc,bc]){
   c.addEventListener('pointermove',e=>{
     if(!ptrs.has(e.pointerId))return;const p=pos(e,c);ptrs.set(e.pointerId,p);
     if(down&&Math.hypot(p.x-down.x,p.y-down.y)>12)down.moved=true;
-    if(pinch&&ptrs.size===2){const [a,b]=[...ptrs.values()];S.zoom=clamp(pinch.z*Math.hypot(a.x-b.x,a.y-b.y)/pinch.d,1,4);$('[data-k=zoom]').value=S.zoom;$('[data-o=zoom]').textContent=S.zoom.toFixed(1)+'×';render();return}
+    if(pinch&&ptrs.size===2){const [a,b]=[...ptrs.values()];S.zoom=clamp(pinch.z*Math.hypot(a.x-b.x,a.y-b.y)/pinch.d,.3,4);$('[data-k=zoom]').value=S.zoom;$('[data-o=zoom]').textContent=Math.round(S.zoom*100)+'%';render();return}
     if(!drag)return;
     if(drag.t){drag.t.x=clamp(p.x-drag.dx,0,W);drag.t.y=clamp(p.y-drag.dy,0,H)}
     else if(drag.cap){S.capX=clamp(p.x-drag.dx,40,W-40);S.capY=clamp(p.y-drag.dy,40,H-40)}
@@ -663,6 +674,8 @@ for(const c of [fc,bc]){
     const t=S.st.find(t=>t.id===sel),st=e.shiftKey?60:12,mv={ArrowLeft:[-st,0],ArrowRight:[st,0],ArrowUp:[0,-st],ArrowDown:[0,st]}[e.key];
     if((e.key==='Delete'||e.key==='Backspace')&&t){e.preventDefault();delSel();return}
     if((e.key==='Enter'||e.key===' ')&&c===fc&&!adj){e.preventDefault();openPicker();return}
+    if(c===fc&&adj&&!t&&(e.key==='+'||e.key==='=')){e.preventDefault();setZoom(S.zoom*1.15,1);return}
+    if(c===fc&&adj&&!t&&e.key==='-'){e.preventDefault();setZoom(S.zoom/1.15,1);return}
     if(!mv)return;e.preventDefault();
     if(t){t.x=clamp(t.x+mv[0],0,W);t.y=clamp(t.y+mv[1],0,H)}
     else if(sel==='cap'){S.capX=clamp(S.capX+mv[0],40,W-40);S.capY=clamp(S.capY+mv[1],40,H-40)}
