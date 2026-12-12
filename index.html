@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Postcard</title>
+<meta name="claude:search" content="A postcard maker that works offline. Put your own photo on the front, then flip the card and write a message in handwriting-style cursive fonts, with a stamp, a postmark, stickers and a signature you draw yourself. Share or save both sides as images. Similar to photo postcard and e-card apps.">
+<meta name="theme-color" content="#14295f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Postcard">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+@font-face{font-family:"Caveat";src:url(fonts/caveat.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"Homemade Apple";src:url(fonts/homemade-apple.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"Dancing Script";src:url(fonts/dancing-script.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"Great Vibes";src:url(fonts/great-vibes.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"Kalam";src:url(fonts/kalam.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"La Belle Aurore";src:url(fonts/la-belle-aurore.woff2) format("woff2");font-display:swap}
+:root{color-scheme:light dark;--bg:light-dark(#eef1f6,#0d1320);--panel:light-dark(#fff,#151d2c);--ink:light-dark(#121826,#e9edf4);--mut:light-dark(#566075,#9ea8ba);--line:light-dark(#d9dee7,#2a3447);--navy:#14295f;--red:#d62839;--acc:light-dark(#1d3f9a,#93b2ff);--tint:light-dark(#e8eefc,#1c2a4a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+[hidden]{display:none!important}
+.btn:disabled{opacity:.5;cursor:progress}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--navy);color:#fff;border-top:9px solid transparent;border-image:repeating-linear-gradient(-45deg,var(--red) 0 14px,#fff 14px 22px,#3b6fe0 22px 36px,#fff 36px 44px) 9}
+.bar{max-width:1240px;margin:auto;padding:10px 16px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+h1{font:700 40px/1.05 "Caveat",cursive;margin:0 auto 0 0}
+.hb{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid rgb(255 255 255/.35);background:transparent;color:#fff;cursor:pointer}
+.hb.pri{background:#fff;color:var(--navy);border-color:#fff;font-weight:600}
+.hb:disabled{opacity:.45;cursor:default}
+</style>
+<header>
+  <div class="bar">
+    <h1>Postcard</h1>
+    <button class="hb" id="inst" hidden>Install</button>
+    <button class="hb" id="undo" disabled>Undo</button>
+    <button class="hb pri" id="send">Share</button>
+  </div>
+</header>
+
+<style>
+main{max-width:1240px;margin:auto;padding:16px;display:grid;gap:20px}
+@media(min-width:900px){main{grid-template-columns:minmax(0,1.45fr) minmax(330px,1fr);gap:28px;padding-top:24px}.stagewrap{position:sticky;top:16px;align-self:start}}
+.stage{perspective:1800px}
+.card{display:grid;aspect-ratio:3/2;transform-style:preserve-3d;transition:transform .7s cubic-bezier(.3,.7,.2,1)}
+.card.flip{transform:rotateY(180deg)}
+.card canvas{grid-area:1/1;width:100%;height:100%;display:block;border-radius:6px;backface-visibility:hidden;-webkit-backface-visibility:hidden;box-shadow:0 1px 2px rgb(0 0 0/.12),0 14px 34px rgb(15 25 50/.22);touch-action:none;cursor:grab;background:#fff}
+#back{transform:rotateY(180deg)}
+.seg{display:flex;gap:6px;margin-top:14px;align-items:center;flex-wrap:wrap}
+.seg button{min-height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--line);background:var(--panel);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--navy);border-color:var(--navy);color:#fff}
+.hint{color:var(--mut);font-size:14px;margin:8px 0 0}
+#ioshint{background:var(--tint);border-radius:10px;padding:10px 12px;font-size:14px;margin-top:12px}
+</style>
+<main>
+<section class="stagewrap" aria-label="Postcard preview">
+  <div class="stage">
+    <div class="card" id="card">
+      <canvas id="front" width="1500" height="1000" tabindex="0" role="img" aria-label="Front of the postcard. Drag to move the photo or a sticker, pinch to zoom."></canvas>
+      <canvas id="back" width="1500" height="1000" tabindex="-1" role="img" aria-label="Back of the postcard with your message, stamp and address."></canvas>
+    </div>
+  </div>
+  <div class="seg" role="group" aria-label="Card side">
+    <button id="tf" aria-pressed="true">Front</button>
+    <button id="tb" aria-pressed="false">Back</button>
+    <span class="hint" id="off" style="margin:0 0 0 auto"></span>
+  </div>
+  <p class="hint" id="gest">Drag the photo to frame it. Pinch or use Zoom to resize. Tap a sticker to select it.</p>
+  <p id="ioshint" hidden>To install on iPhone: tap Share in Safari, then Add to Home Screen. It then opens full-screen and works offline.</p>
+</section>
+
+<style>
+.panel{display:grid;gap:16px;align-content:start}
+fieldset{border:1px solid var(--line);background:var(--panel);border-radius:14px;padding:14px 16px 16px;margin:0;display:grid;gap:12px}
+legend{font-weight:650;padding:0 6px;font-size:15px}
+.row{display:grid;grid-template-columns:7.5em minmax(0,1fr) 3em;align-items:center;gap:10px;font-size:15px}
+.row output{text-align:end;color:var(--mut);font-variant-numeric:tabular-nums;font-size:14px}
+input[type=range]{width:100%;accent-color:var(--acc);height:44px;margin:0}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+.btn{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--panel);cursor:pointer}
+.btn.pri{background:var(--navy);color:#fff;border-color:var(--navy);font-weight:600}
+.btn.del{color:var(--red)}
+.field{display:grid;gap:4px;font-size:15px}
+.field input,.field select,textarea{width:100%;min-height:44px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:light-dark(#fbfcfe,#0f1626);font-size:16px}
+textarea{min-height:140px;resize:vertical;line-height:1.45}
+.sw{display:flex;align-items:center;gap:10px;min-height:44px;font-size:15px;cursor:pointer}
+.sw input{width:22px;height:22px;accent-color:var(--acc)}
+.fonts{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
+.chip{display:grid;place-items:center;min-height:56px;padding:6px 8px;border:1px solid var(--line);border-radius:10px;cursor:pointer;font-size:25px;line-height:1.1;text-align:center}
+.chip:has(input:checked){border:2px solid var(--acc);background:var(--tint)}
+.chip:has(input:focus-visible){outline:3px solid var(--acc);outline-offset:2px}
+.chip input,.ink input{position:absolute;opacity:0;width:1px;height:1px}
+.inks{display:flex;gap:10px;flex-wrap:wrap}
+.ink{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 12px 0 8px;border:1px solid var(--line);border-radius:999px;cursor:pointer;font-size:14px}
+.ink i{width:24px;height:24px;border-radius:50%;display:block}
+.ink:has(input:checked){border:2px solid var(--acc);background:var(--tint)}
+.ink:has(input:focus-visible){outline:3px solid var(--acc);outline-offset:2px}
+.tray{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+.tray button{aspect-ratio:1;min-height:44px;border:1px solid var(--line);border-radius:10px;background:light-dark(#fbfcfe,#0f1626);cursor:pointer;padding:4px;display:grid;place-items:center}
+.tray canvas{width:100%;height:100%}
+#selbox{border-top:1px dashed var(--line);padding-top:10px;display:grid;gap:8px}
+.note{color:var(--mut);font-size:13px;margin:0}
+</style>
+<section class="panel" aria-label="Edit postcard">
+
+  <fieldset id="pf">
+    <legend>Photo</legend>
+    <div class="btns">
+      <button class="btn pri" id="pick">Choose photo</button>
+      <button class="btn" id="auto">Auto-enhance</button>
+      <button class="btn" id="reset">Reset</button>
+    </div>
+    <input type="file" id="file" accept="image/*" hidden>
+    <label class="row">Zoom<input type="range" data-k="zoom" min="1" max="4" step=".01"><output data-o="zoom"></output></label>
+    <label class="row">Brightness<input type="range" data-k="b" min="-100" max="100"><output data-o="b"></output></label>
+    <label class="row">Contrast<input type="range" data-k="c" min="-100" max="100"><output data-o="c"></output></label>
+    <label class="row">Warmth<input type="range" data-k="w" min="-100" max="100"><output data-o="w"></output></label>
+    <label class="row">Saturation<input type="range" data-k="s" min="-100" max="100"><output data-o="s"></output></label>
+    <label class="sw"><input type="checkbox" data-k="border"> White border</label>
+    <label class="field">Caption on the photo<input data-k="cap" maxlength="40" placeholder="Greetings from…"></label>
+    <label class="field">Caption font<select data-k="capFont" id="capFont"></select></label>
+  </fieldset>
+
+  <fieldset id="bf" hidden>
+    <legend>Message</legend>
+    <label class="field"><span>Your message</span><textarea data-k="msg" maxlength="700"></textarea></label>
+    <p class="note" id="fitnote" aria-live="polite"></p>
+    <div class="field"><span id="fontlbl">Handwriting</span><div class="fonts" id="fonts" role="radiogroup" aria-labelledby="fontlbl"></div></div>
+    <label class="row">Size<input type="range" data-k="size" min="28" max="90"><output data-o="size"></output></label>
+    <div class="field"><span id="inklbl">Ink</span><div class="inks" id="inks" role="radiogroup" aria-labelledby="inklbl"></div></div>
+    <label class="sw"><input type="checkbox" data-k="nat"> Natural ink (small wobble, like real handwriting)</label>
+  </fieldset>
+
+  <fieldset id="af" hidden>
+    <legend>Address, stamp and signature</legend>
+    <label class="field">To<input data-to="0" placeholder="Name"></label>
+    <label class="field">Street<input data-to="1" placeholder="Street"></label>
+    <label class="field">City and country<input data-to="2" placeholder="City, country"></label>
+    <label class="field">Stamp picture<select data-k="stamp"><option value="photo">Your photo</option><option value="scene">Sunset</option><option value="none">No stamp</option></select></label>
+    <label class="sw"><input type="checkbox" data-k="pm"> Postmark with today's date</label>
+    <div class="btns"><button class="btn" id="sigbtn">Draw signature</button><button class="btn del" id="sigdel" hidden>Remove signature</button></div>
+  </fieldset>
+
+  <fieldset>
+    <legend>Stickers</legend>
+    <div class="tray" id="tray"></div>
+    <p class="note">Stickers go on the side you're looking at.</p>
+    <div id="selbox" hidden>
+      <label class="row">Size<input type="range" id="ssz" min="60" max="900"><output id="sszo"></output></label>
+      <label class="row">Rotate<input type="range" id="srot" min="-180" max="180"><output id="sroto"></output></label>
+      <div class="btns"><button class="btn del" id="sdel">Delete sticker</button><button class="btn" id="sdone">Done</button></div>
+    </div>
+  </fieldset>
+</section>
+</main>
+
+<style>
+dialog{border:0;border-radius:16px;padding:20px;max-width:min(560px,calc(100vw - 24px));width:100%;background:var(--panel);color:var(--ink);box-shadow:0 20px 60px rgb(0 0 0/.35)}
+dialog::backdrop{background:rgb(8 14 30/.55)}
+dialog h2{margin:0 0 8px;font-size:21px;line-height:1.25}
+dialog p{margin:0 0 14px;color:var(--mut)}
+.acts{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:14px}
+#sigpad{width:100%;aspect-ratio:5/2;border:1px dashed var(--line);border-radius:10px;background:#fffdf7;touch-action:none;display:block}
+.opts{display:grid;gap:8px}
+.opts .btn{text-align:start;padding:10px 14px;min-height:56px}
+.opts small{display:block;color:var(--mut)}
+#toast{position:fixed;inset-inline:0;bottom:20px;margin:auto;width:max-content;max-width:90vw;background:#111a2e;color:#fff;padding:10px 16px;border-radius:999px;font-size:15px;opacity:0;transition:opacity .25s;pointer-events:none}
+#toast.on{opacity:1}
+</style>
+<dialog id="perm" aria-labelledby="permh">
+  <h2 id="permh">Allow access to a photo?</h2>
+  <p>Postcard will open your photo library so you can pick one picture. The photo stays on this device. Nothing is uploaded to a server.</p>
+  <label class="sw"><input type="checkbox" id="permkeep"> Don't ask again</label>
+  <div class="acts"><button class="btn" id="permno">Not now</button><button class="btn pri" id="permok">Allow and choose</button></div>
+</dialog>
+
+<dialog id="sigdlg" aria-labelledby="sigh">
+  <h2 id="sigh">Sign your postcard</h2>
+  <p>Write with your finger, mouse or stylus.</p>
+  <canvas id="sigpad" width="1000" height="400" aria-label="Signature pad"></canvas>
+  <div class="acts"><button class="btn" id="sigclr">Clear</button><button class="btn" id="sigx">Cancel</button><button class="btn pri" id="sigok">Use signature</button></div>
+</dialog>
+
+<dialog id="out" aria-labelledby="outh">
+  <h2 id="outh">Send your postcard</h2>
+  <p id="outp">Getting your images ready…</p>
+  <div class="opts">
+    <button class="btn" data-out="both" disabled>Share both sides<small>Two images: the front and the back</small></button>
+    <button class="btn" data-out="one" disabled>Share as one image<small>Front above back. Works best in chat apps</small></button>
+    <button class="btn" data-out="save" disabled>Save to device<small>Download both sides</small></button>
+  </div>
+  <div class="acts"><button class="btn" id="outx">Close</button></div>
+</dialog>
+<p id="toast" role="status" aria-live="polite"></p>
+
+<script>
+{
+const W=1500,H=1000,$=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const FONTS=[{n:'Caveat',k:1,lh:1.22},{n:'Homemade Apple',k:.62,lh:1.8},{n:'Dancing Script',k:.9,lh:1.3},{n:'Great Vibes',k:1.05,lh:1.25},{n:'Kalam',k:.78,lh:1.5},{n:'La Belle Aurore',k:.9,lh:1.45}];
+const INKS=[['Blue-black','#1f2a5c'],['Black','#1b1b1b'],['Sepia','#6b3a1c'],['Green','#1e5a3a'],['Red','#a3162b']];
+const PAPER='#fffdf7';
+const def=()=>({side:'front',zoom:1,ox:0,oy:0,b:0,c:0,w:0,s:0,border:true,cap:'',capFont:'Caveat',
+  msg:'Hello from the coast!\n\nThe sea is warm, the evenings are long, and I thought of you on the walk back tonight. Wish you were here.\n\nSee you soon,',
+  font:'Caveat',size:58,ink:'#1f2a5c',nat:true,to:['','',''],stamp:'photo',pm:true,st:[],sig:null});
+const store={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{localStorage.setItem(k,v);return true}catch{return false}},del(k){try{localStorage.removeItem(k)}catch{}}};
+let S=def(),src=null,adj=null,sel=null,hist=[],uid=1,q=0;
+try{const o=JSON.parse(store.get('pc.v1')||'null');if(o)S=Object.assign(def(),o)}catch{}
+uid=S.st.reduce((m,t)=>Math.max(m,t.id),0)+1;
+
+const fc=$('#front'),bc=$('#back'),fx=fc.getContext('2d'),bx=bc.getContext('2d');
+const fnt=n=>FONTS.find(f=>f.n===n)||FONTS[0];
+const rnd=n=>{const x=Math.sin(n*12.9898+4.1)*43758.5453;return x-Math.floor(x)};
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2400)};
+
+/* ---------- photo processing ---------- */
+function adjust(){
+  if(!src){adj=null;return}
+  const w=src.width,h=src.height;
+  if(!adj||adj.width!==w||adj.height!==h)adj=Object.assign(document.createElement('canvas'),{width:w,height:h});
+  const x=adj.getContext('2d');x.drawImage(src,0,0);
+  if(!S.b&&!S.c&&!S.w&&!S.s)return;
+  const d=x.getImageData(0,0,w,h),p=d.data,ct=(100+S.c)/100,br=S.b*1.1,wa=S.w*.35,sa=(100+S.s)/100;
+  const G=new Uint8ClampedArray(256),R=new Uint8ClampedArray(256),B=new Uint8ClampedArray(256);
+  for(let i=0;i<256;i++){const v=(i-128)*ct+128+br;G[i]=v;R[i]=v+wa;B[i]=v-wa}
+  for(let i=0;i<p.length;i+=4){let r=R[p[i]],g=G[p[i+1]],b=B[p[i+2]];
+    if(sa!==1){const l=.299*r+.587*g+.114*b;r=l+(r-l)*sa;g=l+(g-l)*sa;b=l+(b-l)*sa}
+    p[i]=r;p[i+1]=g;p[i+2]=b}
+  x.putImageData(d,0,0);
+}
+let aq=0;const adjustSoon=()=>{if(aq)return;aq=requestAnimationFrame(()=>{aq=0;adjust();render()})};
+
+function autoEnhance(){
+  if(!src)return toast('Choose a photo first');
+  const t=document.createElement('canvas');t.width=120;t.height=Math.round(120*src.height/src.width);
+  const x=t.getContext('2d');x.drawImage(src,0,0,t.width,t.height);
+  const p=x.getImageData(0,0,t.width,t.height).data;let sum=0,sq=0,n=0,rs=0,bs=0;
+  for(let i=0;i<p.length;i+=4){const l=.299*p[i]+.587*p[i+1]+.114*p[i+2];sum+=l;sq+=l*l;rs+=p[i];bs+=p[i+2];n++}
+  const m=sum/n,sd=Math.sqrt(sq/n-m*m);
+  S.b=Math.round(clamp((128-m)*.55,-40,40));S.c=Math.round(clamp((58-sd)*.9,-10,35));S.s=12;S.w=Math.round(clamp((bs-rs)/n*.25,-15,20));
+  syncUI();adjust();render();commit();toast('Enhanced');
+}
+
+async function loadFile(f){
+  if(!f)return;
+  if(!/^image\//.test(f.type)&&!/\.(jpe?g|png|webp|gif|heic)$/i.test(f.name))return toast('That file isn\'t a photo');
+  const url=URL.createObjectURL(f);
+  try{
+    const img=new Image();img.src=url;await img.decode();
+    setSrc(img);S.zoom=1;S.ox=S.oy=0;S.b=S.c=S.w=S.s=0;
+    syncUI();adjust();render();commit();savePhoto();
+  }catch{toast('Couldn\'t open that photo. Try a JPEG or PNG.')}
+  finally{URL.revokeObjectURL(url)}
+}
+function setSrc(img){
+  const k=Math.min(1,2000/Math.max(img.naturalWidth,img.naturalHeight));
+  src=document.createElement('canvas');src.width=Math.round(img.naturalWidth*k);src.height=Math.round(img.naturalHeight*k);
+  src.getContext('2d').drawImage(img,0,0,src.width,src.height);
+}
+function savePhoto(){
+  if(!src)return store.del('pc.photo');
+  const k=Math.min(1,1600/Math.max(src.width,src.height)),t=document.createElement('canvas');
+  t.width=Math.round(src.width*k);t.height=Math.round(src.height*k);t.getContext('2d').drawImage(src,0,0,t.width,t.height);
+  if(!store.set('pc.photo',t.toDataURL('image/jpeg',.85)))toast('Photo is too large to keep in your draft');
+}
+
+/* ---------- drawing helpers ---------- */
+function scene(x,X,Y,w,h){
+  const g=x.createLinearGradient(0,Y,0,Y+h*.62);g.addColorStop(0,'#3b2a7a');g.addColorStop(.55,'#e2557a');g.addColorStop(1,'#ffb35c');
+  x.fillStyle=g;x.fillRect(X,Y,w,h*.62);
+  x.fillStyle='#ffe3a1';x.beginPath();x.arc(X+w*.62,Y+h*.6,h*.16,Math.PI,0);x.fill();
+  const s=x.createLinearGradient(0,Y+h*.62,0,Y+h);s.addColorStop(0,'#1f5f8f');s.addColorStop(1,'#0c2f52');
+  x.fillStyle=s;x.fillRect(X,Y+h*.62,w,h*.38);
+  x.strokeStyle='rgba(255,214,150,.55)';x.lineCap='round';
+  for(let i=0;i<9;i++){const yy=Y+h*(.66+i*.035),ww=w*(.22-i*.018);x.lineWidth=Math.max(1,h*.008);x.beginPath();x.moveTo(X+w*.62-ww/2,yy);x.lineTo(X+w*.62+ww/2,yy);x.stroke()}
+}
+function cover(iw,ih,a,z,ox,oy){
+  const k=Math.max(a.w/iw,a.h/ih)*z,dw=iw*k,dh=ih*k,mx=(dw-a.w)/2,my=(dh-a.h)/2;
+  return {dw,dh,ox:clamp(ox,-mx,mx),oy:clamp(oy,-my,my),dx:a.x+(a.w-dw)/2,dy:a.y+(a.h-dh)/2};
+}
+const photoArea=()=>S.border?{x:44,y:44,w:W-88,h:H-88}:{x:0,y:0,w:W,h:H};
+
+function drawFront(x,exp){
+  x.setTransform(1,0,0,1,0,0);x.fillStyle='#fff';x.fillRect(0,0,W,H);
+  const a=photoArea();x.save();x.beginPath();x.rect(a.x,a.y,a.w,a.h);x.clip();
+  if(adj){const c=cover(adj.width,adj.height,a,S.zoom,S.ox,S.oy);S.ox=c.ox;S.oy=c.oy;x.drawImage(adj,c.dx+c.ox,c.dy+c.oy,c.dw,c.dh)}
+  else{scene(x,a.x,a.y,a.w,a.h);if(!exp){x.fillStyle='rgba(255,255,255,.85)';x.font='600 30px system-ui,sans-serif';x.fillText('Sample scene. Choose a photo to replace it.',a.x+36,a.y+58)}}
+  x.restore();
+  if(S.cap){const f=fnt(S.capFont);x.save();x.font=`${Math.round(110*f.k)}px "${f.n}",cursive`;x.fillStyle='#fff';x.shadowColor='rgba(0,0,0,.45)';x.shadowBlur=14;x.shadowOffsetY=3;x.fillText(S.cap,a.x+56,a.y+a.h-62,a.w-112);x.restore()}
+  stickers(x,'front',exp);
+}
+
+function layout(x,txt,f,size,maxW){
+  const px=size*f.k;x.font=`${px}px "${f.n}",cursive`;const sp=x.measureText(' ').width,lines=[];
+  for(const para of txt.split('\n')){let ln=[],lw=0;
+    for(const t of para.split(/\s+/).filter(Boolean)){const w=x.measureText(t).width;if(ln.length&&lw+sp+w>maxW){lines.push(ln);ln=[];lw=0}lw+=(ln.length?sp:0)+w;ln.push({t,w})}
+    lines.push(ln)}
+  return {lines,px,lh:px*f.lh,sp};
+}
+function words(x,L,left,top,seed){
+  let y=top+L.px*.9;
+  L.lines.forEach((ln,li)=>{let xx=left;const slope=S.nat?(rnd(seed+li)-.5)*.014:0;
+    ln.forEach((wd,wi)=>{const n=seed+li*97+wi*13;
+      const jy=S.nat?(rnd(n+3)-.5)*L.px*.07:0,rot=S.nat?(rnd(n+7)-.5)*.045:0,sc=S.nat?1+(rnd(n+11)-.5)*.05:1;
+      x.save();x.translate(xx,y+jy+(xx-left)*slope);x.rotate(rot);x.scale(sc,sc);x.globalAlpha=S.nat?.84+rnd(n+5)*.16:1;x.fillText(wd.t,0,0);x.restore();
+      xx+=wd.w*sc+L.sp});
+    y+=L.lh});
+}
+const DIV=840;
+function drawBack(x,exp){
+  x.setTransform(1,0,0,1,0,0);x.fillStyle=PAPER;x.fillRect(0,0,W,H);
+  x.strokeStyle='#d6cdbb';x.lineWidth=3;x.beginPath();x.moveTo(DIV,120);x.lineTo(DIV,H-90);x.stroke();
+  x.fillStyle='#9a907d';x.font='italic 30px Georgia,serif';x.textAlign='center';x.fillText('Post card',DIV,78);x.textAlign='start';
+  const f=fnt(S.font),mx=80,my=118,mw=DIV-mx-56,mh=H-my-210;let L,s;
+  for(s=S.size;s>=24;s-=2){L=layout(x,S.msg,f,s,mw);if(L.lines.length*L.lh<=mh)break}
+  const fit=$('#fitnote');if(fit)fit.textContent=s<S.size?`Message shrunk to size ${Math.max(s,24)} to fit the card.`:'';
+  x.fillStyle=S.ink;if(S.nat){x.shadowColor=S.ink;x.shadowBlur=1.2}
+  words(x,L,mx,my,1);x.shadowBlur=0;
+  const sx=W-80-186,sy=70;
+  if(S.stamp!=='none')stamp(x,sx,sy,186,226);
+  if(S.pm)postmark(x,S.stamp!=='none'?sx-44:W-200,sy+120);
+  x.strokeStyle='#cfc5b1';x.lineWidth=3;
+  [600,700,800].forEach((y,i)=>{x.beginPath();x.moveTo(DIV+56,y);x.lineTo(W-80,y);x.stroke();
+    const t=S.to[i];if(t){const ax=layout(x,t,f,52,W-80-DIV-70);ax.lines=ax.lines.slice(0,1);x.fillStyle=S.ink;words(x,ax,DIV+64,y-ax.px*.98,50+i*7)}});
+  stickers(x,'back',exp);
+}
+function stamp(x,X,Y,w,h){
+  x.save();x.shadowColor='rgba(40,30,10,.22)';x.shadowBlur=10;x.shadowOffsetY=3;x.fillStyle='#fff';x.fillRect(X,Y,w,h);x.restore();
+  x.fillStyle=PAPER;const r=7;
+  for(let i=X;i<=X+w+1;i+=19){x.beginPath();x.arc(i,Y,r,0,7);x.arc(i,Y+h,r,0,7);x.fill()}
+  for(let j=Y;j<=Y+h+1;j+=19){x.beginPath();x.arc(X,j,r,0,7);x.arc(X+w,j,r,0,7);x.fill()}
+  const a={x:X+16,y:Y+16,w:w-32,h:h-62};x.save();x.beginPath();x.rect(a.x,a.y,a.w,a.h);x.clip();
+  if(S.stamp==='photo'&&adj){const c=cover(adj.width,adj.height,a,1,0,0);x.drawImage(adj,c.dx,c.dy,c.dw,c.dh)}else scene(x,a.x,a.y,a.w,a.h);
+  x.restore();x.fillStyle='#3a3426';x.font='600 22px Georgia,serif';x.textAlign='center';x.fillText('Postage',X+w/2,Y+h-18);x.textAlign='start';
+}
+function postmark(x,cx,cy){
+  x.save();x.strokeStyle='rgba(38,40,62,.62)';x.fillStyle='rgba(38,40,62,.7)';x.lineWidth=4;
+  x.beginPath();x.arc(cx,cy,74,0,7);x.stroke();x.lineWidth=2.5;x.beginPath();x.arc(cx,cy,60,0,7);x.stroke();
+  const d=new Date(),m=d.toLocaleString('en',{month:'short'});
+  x.font='700 24px system-ui,sans-serif';x.textAlign='center';x.fillText(`${d.getDate()} ${m}`,cx,cy-2);x.font='600 22px system-ui,sans-serif';x.fillText(String(d.getFullYear()),cx,cy+26);
+  x.lineWidth=4;for(let k=0;k<4;k++){x.beginPath();for(let t=0;t<=250;t+=5){const yy=cy-36+k*24+Math.sin(t/18)*6;t?x.lineTo(cx+82+t,yy):x.moveTo(cx+82,yy)}x.stroke()}
+  x.restore();
+}
+
+/* ---------- stickers ---------- */
+const HEART=new Path2D('M50 88C20 66 6 50 6 32C6 18 17 8 30 8C39 8 46 13 50 20C54 13 61 8 70 8C83 8 94 18 94 32C94 50 80 66 50 88Z');
+const STAR=new Path2D('M50 5L61.5 37.5L96 38L68.5 59L78.5 92L50 72.5L21.5 92L31.5 59L4 38L38.5 37.5Z');
+const ASP={air:.44,wish:.28};
+const asp=t=>t.k==='sig'?(S.sig?S.sig.a:.4):(ASP[t.k]||1);
+const KIND={
+  heart(x,w){x.scale(w/100,w/100);x.translate(-50,-50);x.fillStyle='#e11d48';x.fill(HEART)},
+  star(x,w){x.scale(w/100,w/100);x.translate(-50,-50);x.fillStyle='#f5a30b';x.fill(STAR)},
+  sun(x,w){x.scale(w/100,w/100);x.fillStyle='#f59e0b';x.beginPath();x.arc(0,0,22,0,7);x.fill();x.strokeStyle='#f59e0b';x.lineWidth=7;x.lineCap='round';for(let i=0;i<12;i++){const a=i*Math.PI/6;x.beginPath();x.moveTo(Math.cos(a)*31,Math.sin(a)*31);x.lineTo(Math.cos(a)*45,Math.sin(a)*45);x.stroke()}},
+  flower(x,w){x.scale(w/100,w/100);x.fillStyle='#ec4899';for(let i=0;i<6;i++){x.save();x.rotate(i*Math.PI/3);x.beginPath();x.ellipse(0,-25,14,23,0,0,7);x.fill();x.restore()}x.fillStyle='#facc15';x.beginPath();x.arc(0,0,13,0,7);x.fill()},
+  air(x,w,h){x.fillStyle='#1d3f9a';x.beginPath();x.roundRect(-w/2,-h/2,w,h,h*.14);x.fill();x.strokeStyle='#fff';x.lineWidth=Math.max(2,h*.035);x.beginPath();x.roundRect(-w/2+h*.09,-h/2+h*.09,w-h*.18,h-h*.18,h*.08);x.stroke();
+    x.fillStyle='#fff';x.textAlign='center';x.font=`italic 700 ${h*.33}px Georgia,serif`;x.fillText('Par avion',0,-h*.01,w*.8);x.font=`500 ${h*.2}px system-ui,sans-serif`;x.fillText('By air mail',0,h*.27,w*.8)},
+  wish(x,w,h){x.fillStyle='#be123c';x.textAlign='center';x.textBaseline='middle';let px=h*.9;x.font=`${px}px "Dancing Script",cursive`;const m=x.measureText('Wish you were here').width;if(m>w){px*=w/m;x.font=`${px}px "Dancing Script",cursive`}x.fillText('Wish you were here',0,0)},
+  sig(x,w,h){if(!S.sig)return;x.translate(-w/2,-h/2);x.strokeStyle=S.ink;x.lineWidth=Math.max(2,w*.013);x.lineCap=x.lineJoin='round';
+    for(const st of S.sig.st){x.beginPath();x.moveTo(st[0]*w,st[1]*w);for(let i=2;i<st.length-2;i+=2){const mx=(st[i]+st[i+2])/2,my=(st[i+1]+st[i+3])/2;x.quadraticCurveTo(st[i]*w,st[i+1]*w,mx*w,my*w)}if(st.length>2)x.lineTo(st[st.length-2]*w,st[st.length-1]*w);else x.lineTo(st[0]*w+.5,st[1]*w);x.stroke()}}
+};
+function stickers(x,side,exp){
+  for(const t of S.st){if(t.side!==side||!KIND[t.k])continue;const w=t.s,h=t.s*asp(t);
+    x.save();x.translate(t.x,t.y);x.rotate(t.r);x.save();if(t.k!=='sig'&&t.k!=='wish'){x.shadowColor='rgba(0,0,0,.25)';x.shadowBlur=8;x.shadowOffsetY=3}KIND[t.k](x,w,h);x.restore();
+    if(!exp&&sel===t.id){x.setLineDash([14,10]);x.lineWidth=4;x.strokeStyle='#2563eb';x.strokeRect(-w/2-12,-h/2-12,w+24,h+24)}
+    x.restore()}
+}
+function hit(p){
+  for(let i=S.st.length-1;i>=0;i--){const t=S.st[i];if(t.side!==S.side)continue;const dx=p.x-t.x,dy=p.y-t.y,c=Math.cos(-t.r),s=Math.sin(-t.r),lx=dx*c-dy*s,ly=dx*s+dy*c;
+    if(Math.abs(lx)<=t.s/2+24&&Math.abs(ly)<=t.s*asp(t)/2+24)return t}
+  return null;
+}
+
+/* ---------- render + state ---------- */
+function render(){if(q)return;q=requestAnimationFrame(()=>{q=0;drawFront(fx);drawBack(bx)})}
+let sq=0;
+function commit(){
+  const j=JSON.stringify(S);if(hist[hist.length-1]===j)return;hist.push(j);if(hist.length>40)hist.shift();
+  $('#undo').disabled=hist.length<2;clearTimeout(sq);sq=setTimeout(()=>store.set('pc.v1',j),300);
+}
+function undo(){
+  if(hist.length<2)return;hist.pop();S=JSON.parse(hist[hist.length-1]);sel=null;
+  $('#undo').disabled=hist.length<2;store.set('pc.v1',hist[hist.length-1]);syncUI();adjust();render();
+}
+function syncUI(){
+  $$('[data-k]').forEach(e=>{const v=S[e.dataset.k];if(e.type==='checkbox')e.checked=!!v;else e.value=v});
+  $$('[data-o]').forEach(o=>{const v=S[o.dataset.o];o.textContent=o.dataset.o==='zoom'?(+v).toFixed(1)+'×':v});
+  $$('[data-to]').forEach(e=>e.value=S.to[+e.dataset.to]||'');
+  $$('input[name=font]').forEach(e=>e.checked=e.value===S.font);
+  $$('input[name=ink]').forEach(e=>e.checked=e.value===S.ink);
+  $('#sigdel').hidden=!S.sig;$('#sigbtn').textContent=S.sig?'Redraw signature':'Draw signature';
+  setSide(S.side,true);syncSel();
+}
+function syncSel(){
+  const t=S.st.find(t=>t.id===sel);$('#selbox').hidden=!t;if(!t)return;
+  $('#ssz').value=t.s;$('#sszo').textContent=Math.round(t.s);const d=Math.round(t.r*180/Math.PI);$('#srot').value=d;$('#sroto').textContent=d+'°';
+}
+function setSide(s,quiet){
+  S.side=s;$('#card').classList.toggle('flip',s==='back');$('#tf').setAttribute('aria-pressed',s==='front');$('#tb').setAttribute('aria-pressed',s==='back');
+  $('#pf').hidden=s!=='front';$('#bf').hidden=s!=='back';$('#af').hidden=s!=='back';
+  fc.tabIndex=s==='front'?0:-1;bc.tabIndex=s==='back'?0:-1;
+  $('#gest').textContent=s==='front'?'Drag the photo to frame it. Pinch or use Zoom to resize. Tap a sticker to select it.':'Tap a sticker or your signature to select it, then drag to move it.';
+  if(!quiet){sel=null;syncSel();render();commit()}
+}
+
+/* ---------- build controls ---------- */
+$('#fonts').innerHTML=FONTS.map(f=>`<label class="chip" style="font-family:'${f.n}',cursive;font-size:${Math.round(27*f.k)}px"><input type="radio" name="font" value="${f.n}"><span>Dear friend</span><span class="sr">${f.n}</span></label>`).join('');
+$('#capFont').innerHTML=FONTS.map(f=>`<option>${f.n}</option>`).join('');
+$('#inks').innerHTML=INKS.map(([n,c])=>`<label class="ink"><input type="radio" name="ink" value="${c}"><i style="background:${c}"></i>${n}</label>`).join('');
+const KINDS=[['heart','Heart'],['star','Star'],['sun','Sun'],['flower','Flower'],['air','Air mail label'],['wish','Wish you were here']];
+$('#tray').innerHTML=KINDS.map(([k,n])=>`<button data-st="${k}" aria-label="Add ${n} sticker" title="${n}"><canvas width="96" height="96"></canvas></button>`).join('');
+function trayDraw(){$$('#tray button').forEach(b=>{const k=b.dataset.st,c=b.firstChild,x=c.getContext('2d');x.clearRect(0,0,96,96);x.save();x.translate(48,48);const w=k==='wish'?92:k==='air'?88:76;KIND[k](x,w,w*(ASP[k]||1));x.restore()})}
+
+/* ---------- events ---------- */
+document.addEventListener('input',e=>{
+  const t=e.target,k=t.dataset.k;
+  if(k){S[k]=t.type==='checkbox'?t.checked:t.type==='range'?+t.value:t.value;
+    const o=$(`[data-o="${k}"]`);if(o)o.textContent=k==='zoom'?(+t.value).toFixed(1)+'×':t.value;
+    if('bcws'.includes(k)&&k.length===1)adjustSoon();else render();
+    if(t.tagName!=='INPUT'||t.type==='text'||t.type==='checkbox')scheduleCommit();return}
+  if(t.dataset.to){S.to[+t.dataset.to]=t.value;render();scheduleCommit();return}
+  if(t.name==='font'||t.name==='ink'){S[t.name]=t.value;render();commit();return}
+});
+let cq=0;const scheduleCommit=()=>{clearTimeout(cq);cq=setTimeout(commit,500)};
+document.addEventListener('change',e=>{if(e.target.type==='range'&&e.target.dataset.k)commit()});
+
+$('#tf').onclick=()=>setSide('front');$('#tb').onclick=()=>setSide('back');
+$('#undo').onclick=undo;
+$('#reset').onclick=()=>{S.zoom=1;S.ox=S.oy=0;S.b=S.c=S.w=S.s=0;syncUI();adjust();render();commit()};
+$('#auto').onclick=autoEnhance;
+
+const perm=$('#perm'),file=$('#file');
+$('#pick').onclick=()=>{if(store.get('pc.ok'))file.click();else perm.showModal()};
+$('#permok').onclick=()=>{if($('#permkeep').checked)store.set('pc.ok','1');perm.close();file.click()};
+$('#permno').onclick=()=>perm.close();
+file.onchange=()=>{loadFile(file.files[0]);file.value=''};
+fc.addEventListener('dragover',e=>e.preventDefault());
+fc.addEventListener('drop',e=>{e.preventDefault();loadFile(e.dataTransfer.files[0])});
+
+$('#tray').onclick=e=>{const b=e.target.closest('[data-st]');if(!b)return;const k=b.dataset.st;
+  const t={id:uid++,side:S.side,k,x:W/2+(rnd(uid)-.5)*300,y:H/2+(rnd(uid+9)-.5)*200,s:k==='air'?330:k==='wish'?560:190,r:(rnd(uid+3)-.5)*.35};
+  S.st.push(t);sel=t.id;syncSel();render();commit()};
+$('#ssz').oninput=e=>{const t=S.st.find(t=>t.id===sel);if(!t)return;t.s=+e.target.value;$('#sszo').textContent=t.s;render()};
+$('#srot').oninput=e=>{const t=S.st.find(t=>t.id===sel);if(!t)return;t.r=e.target.value*Math.PI/180;$('#sroto').textContent=e.target.value+'°';render()};
+$('#ssz').onchange=$('#srot').onchange=commit;
+const delSel=()=>{const t=S.st.find(t=>t.id===sel);S.st=S.st.filter(t=>t.id!==sel);if(t&&t.k==='sig')S.sig=null;sel=null;syncUI();render();commit()};
+$('#sdel').onclick=delSel;$('#sdone').onclick=()=>{sel=null;syncSel();render()};
+
+/* canvas gestures */
+const ptrs=new Map();let drag=null,pinch=null;
+const pos=(e,c)=>{const r=c.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*W,y:(e.clientY-r.top)/r.height*H}};
+for(const c of [fc,bc]){
+  c.addEventListener('pointerdown',e=>{
+    if((c===fc)!==(S.side==='front'))return;
+    c.setPointerCapture(e.pointerId);const p=pos(e,c);ptrs.set(e.pointerId,p);
+    if(ptrs.size===2&&S.side==='front'&&adj){const [a,b]=[...ptrs.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y),z:S.zoom};drag=null;return}
+    const t=hit(p);
+    if(t){sel=t.id;S.st=S.st.filter(s=>s!==t).concat(t);drag={t,dx:p.x-t.x,dy:p.y-t.y}}
+    else{sel=null;drag=S.side==='front'&&adj?{pan:1,x:p.x,y:p.y,ox:S.ox,oy:S.oy}:null}
+    syncSel();render()});
+  c.addEventListener('pointermove',e=>{
+    if(!ptrs.has(e.pointerId))return;const p=pos(e,c);ptrs.set(e.pointerId,p);
+    if(pinch&&ptrs.size===2){const [a,b]=[...ptrs.values()];S.zoom=clamp(pinch.z*Math.hypot(a.x-b.x,a.y-b.y)/pinch.d,1,4);$('[data-k=zoom]').value=S.zoom;$('[data-o=zoom]').textContent=S.zoom.toFixed(1)+'×';render();return}
+    if(!drag)return;
+    if(drag.t){drag.t.x=clamp(p.x-drag.dx,0,W);drag.t.y=clamp(p.y-drag.dy,0,H)}else{S.ox=drag.ox+(p.x-drag.x);S.oy=drag.oy+(p.y-drag.y)}
+    render()});
+  const up=e=>{if(!ptrs.delete(e.pointerId))return;if(ptrs.size<2&&pinch){pinch=null;commit()}if(!ptrs.size&&drag){drag=null;commit()}};
+  c.addEventListener('pointerup',up);c.addEventListener('pointercancel',up);
+  c.addEventListener('keydown',e=>{
+    const t=S.st.find(t=>t.id===sel),st=e.shiftKey?60:12,mv={ArrowLeft:[-st,0],ArrowRight:[st,0],ArrowUp:[0,-st],ArrowDown:[0,st]}[e.key];
+    if((e.key==='Delete'||e.key==='Backspace')&&t){e.preventDefault();delSel();return}
+    if(!mv)return;e.preventDefault();
+    if(t){t.x=clamp(t.x+mv[0],0,W);t.y=clamp(t.y+mv[1],0,H)}else if(S.side==='front'&&adj){S.ox-=mv[0];S.oy-=mv[1]}
+    render();scheduleCommit()});
+}
+
+/* signature */
+const sd=$('#sigdlg'),pad=$('#sigpad'),px=pad.getContext('2d');let strokes=[],cur=null;
+function padDraw(){px.fillStyle=PAPER;px.fillRect(0,0,1000,400);px.strokeStyle='#d6cdbb';px.lineWidth=2;px.beginPath();px.moveTo(60,300);px.lineTo(940,300);px.stroke();
+  px.strokeStyle=S.ink;px.lineWidth=7;px.lineCap=px.lineJoin='round';
+  for(const s of strokes){px.beginPath();px.moveTo(s[0],s[1]);for(let i=2;i<s.length-2;i+=2)px.quadraticCurveTo(s[i],s[i+1],(s[i]+s[i+2])/2,(s[i+1]+s[i+3])/2);px.lineTo(s[s.length-2]+.1,s[s.length-1]);px.stroke()}}
+const pp=e=>{const r=pad.getBoundingClientRect();return[(e.clientX-r.left)/r.width*1000,(e.clientY-r.top)/r.height*400]};
+pad.addEventListener('pointerdown',e=>{pad.setPointerCapture(e.pointerId);cur=pp(e);strokes.push(cur);padDraw()});
+pad.addEventListener('pointermove',e=>{if(!cur)return;const [a,b]=pp(e),l=cur.length;if(Math.hypot(a-cur[l-2],b-cur[l-1])<3)return;cur.push(a,b);padDraw()});
+pad.addEventListener('pointerup',()=>cur=null);pad.addEventListener('pointercancel',()=>cur=null);
+$('#sigbtn').onclick=()=>{strokes=[];padDraw();sd.showModal()};
+$('#sigclr').onclick=()=>{strokes=[];padDraw()};$('#sigx').onclick=()=>sd.close();
+$('#sigok').onclick=()=>{
+  if(!strokes.length)return sd.close();
+  let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const s of strokes)for(let i=0;i<s.length;i+=2){x0=Math.min(x0,s[i]);x1=Math.max(x1,s[i]);y0=Math.min(y0,s[i+1]);y1=Math.max(y1,s[i+1])}
+  const bw=Math.max(40,x1-x0),bh=Math.max(10,y1-y0);
+  S.sig={a:+(bh/bw).toFixed(3),st:strokes.map(s=>s.map((v,i)=>+((i%2?v-y0:v-x0)/bw).toFixed(4)))};
+  if(!S.st.some(t=>t.k==='sig'))S.st.push({id:uid++,side:'back',k:'sig',x:330,y:H-120,s:360,r:-.03});
+  sd.close();syncUI();render();commit()};
+$('#sigdel').onclick=()=>{S.sig=null;S.st=S.st.filter(t=>t.k!=='sig');sel=null;syncUI();render();commit()};
+
+/* export + share */
+const od=$('#out');let files=null;
+const blob=c=>new Promise(r=>c.toBlob(r,'image/jpeg',.92));
+$('#send').onclick=async()=>{
+  sel=null;syncSel();render();files=null;$$('[data-out]').forEach(b=>b.disabled=true);$('#outp').textContent='Getting your images ready…';od.showModal();
+  const mk=()=>Object.assign(document.createElement('canvas'),{width:W,height:H});
+  const f=mk(),b=mk();drawFront(f.getContext('2d'),true);drawBack(b.getContext('2d'),true);
+  const o=Object.assign(document.createElement('canvas'),{width:W,height:H*2+40}),ox=o.getContext('2d');ox.fillStyle='#e9e5dc';ox.fillRect(0,0,W,o.height);ox.drawImage(f,0,0);ox.drawImage(b,0,H+40);
+  const [bf,bb,bo]=await Promise.all([blob(f),blob(b),blob(o)]);
+  const F=(bl,n)=>new File([bl],n,{type:'image/jpeg'});
+  files={both:[F(bf,'postcard-front.jpg'),F(bb,'postcard-back.jpg')],one:[F(bo,'postcard.jpg')]};
+  $('#outp').textContent='Choose how to send it.';$$('[data-out]').forEach(b=>b.disabled=false);
+};
+$('#outx').onclick=()=>od.close();
+od.addEventListener('click',async e=>{
+  const b=e.target.closest('[data-out]');if(!b||!files)return;const m=b.dataset.out;
+  if(m!=='save'){const fl=files[m];
+    if(navigator.canShare&&navigator.canShare({files:fl})){try{await navigator.share({files:fl,title:'A postcard for you'});od.close();return}catch(err){if(err.name==='AbortError')return}}
+    toast('Sharing isn\'t available here, so saving instead')}
+  await save(m==='one'?files.one:files.both);
+});
+async function save(fl){
+  let dl=null;try{if(window.claude&&window.claude.use)dl=await window.claude.use('downloads')}catch{}
+  for(const f of fl){
+    if(dl){try{await dl.save({filename:f.name,data:f})}catch(err){toast(err&&err.code==='declined'?'Save cancelled':'Saving isn\'t available in this view');return}}
+    else{const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
+  }
+  toast('Saved');od.close();
+}
+
+/* install + offline */
+let bip=null;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();bip=e;$('#inst').hidden=false});
+$('#inst').onclick=async()=>{if(!bip)return;bip.prompt();await bip.userChoice;bip=null;$('#inst').hidden=true};
+const top_=window.top===window,ios=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+if(ios&&top_&&!navigator.standalone)$('#ioshint').hidden=false;
+if('serviceWorker' in navigator&&top_&&(location.protocol==='https:'||location.hostname==='localhost')){
+  navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(()=>{$('#off').textContent='Ready to use offline'}).catch(()=>{});
+}
+addEventListener('offline',()=>toast('You\'re offline. Everything still works.'));
+
+/* boot */
+syncUI();hist=[JSON.stringify(S)];render();
+Promise.all(FONTS.map(f=>document.fonts.load(`40px "${f.n}"`))).catch(()=>{}).then(()=>{render();trayDraw()});
+trayDraw();
+const ph=store.get('pc.photo');
+if(ph){const img=new Image();img.onload=()=>{setSrc(img);adjust();render()};img.src=ph}
+}
+</script>
+</body>
+</html>
