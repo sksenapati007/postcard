@@ -18,28 +18,53 @@
 @font-face{font-family:"Great Vibes";src:url(fonts/great-vibes.woff2) format("woff2");font-display:swap}
 @font-face{font-family:"Kalam";src:url(fonts/kalam.woff2) format("woff2");font-display:swap}
 @font-face{font-family:"La Belle Aurore";src:url(fonts/la-belle-aurore.woff2) format("woff2");font-display:swap}
-:root{color-scheme:light dark;--bg:light-dark(#ece2cb,#1b1814);--panel:light-dark(#fbf6ea,#25201a);--ink:light-dark(#2a2418,#efe6d3);--mut:light-dark(#6b5e45,#b5a786);--line:light-dark(#d5c5a2,#43392b);--head:light-dark(#8e2a22,#e8968a);--navy:#22314f;--red:#a8322a;--acc:light-dark(#22314f,#e2b77c);--pbg:light-dark(#22314f,#e2b77c);--pfg:light-dark(#f8efd9,#1b1814);--tint:light-dark(#efe2c2,#3a3022);--field:light-dark(#fffdf7,#1f1b16);--grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .32 0 0 0 0 .25 0 0 0 0 .14 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+:root{--ease:cubic-bezier(.22,1,.36,1);--ease-io:cubic-bezier(.65,0,.35,1);--ease-pop:cubic-bezier(.34,1.56,.64,1);color-scheme:light dark;--bg:light-dark(#ece2cb,#1b1814);--panel:light-dark(#fbf6ea,#25201a);--ink:light-dark(#2a2418,#efe6d3);--mut:light-dark(#6b5e45,#b5a786);--line:light-dark(#d5c5a2,#43392b);--head:light-dark(#8e2a22,#e8968a);--navy:#22314f;--red:#a8322a;--acc:light-dark(#22314f,#e2b77c);--pbg:light-dark(#22314f,#e2b77c);--pfg:light-dark(#f8efd9,#1b1814);--tint:light-dark(#efe2c2,#3a3022);--field:light-dark(#fffdf7,#1f1b16);--grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .32 0 0 0 0 .25 0 0 0 0 .14 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--grain),radial-gradient(ellipse at 50% 0,transparent 40%,light-dark(rgb(120 90 40/.14),rgb(0 0 0/.35))),var(--bg);background-attachment:fixed;color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
 button,input,select,textarea{font:inherit;color:inherit}
 [hidden]{display:none!important}
+button,.opt,.btn,.hb,summary{transition:background-color .25s cubic-bezier(.22,1,.36,1),border-color .25s cubic-bezier(.22,1,.36,1),color .25s cubic-bezier(.22,1,.36,1),transform .2s cubic-bezier(.34,1.56,.64,1)}
+button:active{transform:scale(.97)}
+dialog[open]{animation:dlg .35s cubic-bezier(.22,1,.36,1)}
+dialog[open]::backdrop{animation:fade .35s cubic-bezier(.22,1,.36,1)}
+@keyframes dlg{from{opacity:0;transform:translateY(16px) scale(.98)}}
+@keyframes fade{from{opacity:0}}
 :focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-#splash{position:fixed;inset:0;z-index:50;display:grid;place-items:center;align-content:center;gap:10px;background:#22314f;color:#f6ecd6;text-align:center;transition:opacity .45s ease,visibility .45s}
-#splash::before,#splash::after{content:"";position:fixed;inset-inline:0;height:12px;background:repeating-linear-gradient(-45deg,#b8372e 0 14px,#f6ecd6 14px 22px,#2f4f8f 22px 36px,#f6ecd6 36px 44px)}
-#splash::before{top:0}#splash::after{bottom:0}
-#splash.out{opacity:0;visibility:hidden}
-#splash svg{width:132px;height:auto;animation:drop .7s cubic-bezier(.2,.8,.2,1.2) both}
-#splash b{font:700 64px/1 "Caveat",cursive;letter-spacing:.5px}
-#splash i{font:italic 18px/1.3 Georgia,serif;opacity:.85}
-@keyframes drop{from{transform:translateY(-14px) rotate(-8deg);opacity:0}to{transform:none;opacity:1}}
+#splash{position:fixed;inset:0;z-index:50;display:grid;place-items:center;align-content:center;gap:10px;background:#22314f;color:#f6ecd6;text-align:center;transition:opacity .7s cubic-bezier(.65,0,.35,1),visibility .7s cubic-bezier(.65,0,.35,1),transform .7s cubic-bezier(.65,0,.35,1)}
+#splash::before,#splash::after{content:"";position:fixed;inset-inline:0;height:12px;background:repeating-linear-gradient(-45deg,#b8372e 0 14px,#f6ecd6 14px 22px,#2f4f8f 22px 36px,#f6ecd6 36px 44px);animation:slide 1.2s cubic-bezier(.22,1,.36,1) both}
+#splash::before{top:0}#splash::after{bottom:0;animation-direction:reverse}
+#splash.out{opacity:0;visibility:hidden;transform:scale(1.04)}
+#splash .hero{display:grid;place-items:center;width:340px;height:260px;max-width:100vw}
+#splash .hero>*{grid-area:1/1}
+#splash .pc{width:270px;height:auto;overflow:visible;animation:drop .9s cubic-bezier(.34,1.56,.64,1) .1s both}
+#splash .pm{transform-box:fill-box;transform-origin:center;animation:stampin .5s cubic-bezier(.34,1.56,.64,1) 2.05s both}
+#splash .fly{position:relative;width:340px;height:260px}
+#splash .fly>svg{width:100%;height:100%;display:block;overflow:visible}
+#splash .trail{stroke-dasharray:1;stroke-dashoffset:0;animation:trail 2.1s cubic-bezier(.45,.05,.25,1) .45s both}
+#splash .plane{position:absolute;left:0;top:0;width:40px;height:40px;opacity:0;offset-path:path("M-20 236C40 214 64 150 112 156S156 232 196 196S206 108 164 112S134 170 184 158S292 64 366 18");offset-rotate:auto;offset-anchor:50% 50%;animation:fly 2.1s cubic-bezier(.45,.05,.25,1) .45s both}
+@keyframes fly{0%{offset-distance:0%;opacity:0}8%{opacity:1}90%{opacity:1}100%{offset-distance:100%;opacity:0}}
+@keyframes trail{from{stroke-dashoffset:1}}
+#splash b{font:700 64px/1 "Caveat",cursive;letter-spacing:.5px;animation:rise .8s cubic-bezier(.22,1,.36,1) .55s both}
+#splash i{font:italic 18px/1.3 Georgia,serif;opacity:.85;animation:rise .8s cubic-bezier(.22,1,.36,1) .8s both}
+@keyframes drop{from{transform:translateY(-40px) rotate(-10deg);opacity:0}to{transform:rotate(-4deg);opacity:1}}
+#splash .pc{transform:rotate(-4deg)}
+@keyframes rise{from{transform:translateY(14px);opacity:0}}
+@keyframes stampin{from{transform:scale(1.8);opacity:0}}
+@keyframes slide{from{background-position:-88px 0}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <div id="splash" aria-hidden="true">
-  <svg viewBox="0 0 132 160"><rect x="6" y="6" width="120" height="148" fill="#f6ecd6" stroke="#22314f" stroke-width="10" stroke-dasharray="0 15" stroke-linecap="round"/><rect x="20" y="20" width="92" height="96" fill="#7d93a3"/><path d="M20 116 50 74 70 96 84 84 112 116Z" fill="#c79a58"/><circle cx="88" cy="46" r="10" fill="#f2c230"/><text x="66" y="142" text-anchor="middle" font-family="Georgia,serif" font-size="13" font-style="italic" fill="#22314f">Postage</text></svg>
+  <div class="hero">
+    <svg class="pc" viewBox="0 0 300 200"><rect width="300" height="200" fill="#f6ecd6"/><path d="M178 26V178" stroke="#cdbf9f" stroke-width="2"/><g fill="none" stroke="#22314f" stroke-width="2.6" stroke-linecap="round"><path d="M22 52c7-8 11 6 18-2s9 5 16-1 9 6 16 0"/><path d="M22 80c8-6 12 6 20 0s10 5 18-1 10 6 18 0 10 4 18-2 8 5 14 0"/><path d="M22 102c8-6 12 6 20 0s10 5 18-1 10 6 18 0 10 4 18-2"/><path d="M22 124c8-6 12 6 20 0s10 5 18-1 10 6 18 0 10 4 18-2 8 5 14 0"/><path d="M34 160c10-14 16 8 26-4 6-8 10 6 18-2"/></g><g stroke="#cdbf9f" stroke-width="2"><path d="M194 128H280M194 150H280M194 172H280"/></g><rect x="228" y="18" width="56" height="70" fill="#fffcf4" stroke="#f6ecd6" stroke-width="6" stroke-dasharray="0 9" stroke-linecap="round"/><rect x="235" y="25" width="42" height="44" fill="#7d93a3"/><path d="M235 69 252 48 262 58 268 52 277 69Z" fill="#c79a58"/><circle cx="268" cy="36" r="5" fill="#f2c230"/><g class="pm" fill="none" stroke="#b8372e" stroke-width="2.5" opacity=".85"><circle cx="226" cy="74" r="20"/><circle cx="226" cy="74" r="15"/><path d="M248 66c8-4 14 4 22 0M248 74c8-4 14 4 22 0M248 82c8-4 14 4 22 0"/></g></svg>
+    <div class="fly">
+      <svg viewBox="0 0 340 260"><defs><mask id="trailm" maskUnits="userSpaceOnUse" x="-40" y="-20" width="420" height="300"><path class="trail" d="M-20 236C40 214 64 150 112 156S156 232 196 196S206 108 164 112S134 170 184 158S292 64 366 18" pathLength="1" fill="none" stroke="#fff" stroke-width="10"/></mask></defs><path d="M-20 236C40 214 64 150 112 156S156 232 196 196S206 108 164 112S134 170 184 158S292 64 366 18" fill="none" stroke="#e0503f" stroke-width="3" stroke-dasharray="8 8" stroke-linecap="round" mask="url(#trailm)"/></svg>
+      <div class="plane"><svg viewBox="0 0 24 24" width="40" height="40"><path d="M1 4 23 12 1 20 6 12Z" fill="#fffcf4" stroke="#22314f" stroke-width="1.2" stroke-linejoin="round"/><path d="M6 12H23" stroke="#22314f" stroke-width="1"/><path d="M6 12 9 19 12 13.5Z" fill="#d9ccb0" stroke="#22314f" stroke-width="1" stroke-linejoin="round"/></svg></div>
+    </div>
+  </div>
   <b>Postcard</b>
   <i>Photo postcards, written by hand</i>
 </div>
@@ -66,7 +91,7 @@ h1{font:700 42px/1.05 "Caveat",cursive;margin:0 auto 0 0;letter-spacing:.5px}
 main{max-width:1240px;margin:auto;padding:18px 16px 40px;display:grid;gap:20px}
 @media(min-width:900px){main{grid-template-columns:minmax(0,1.45fr) minmax(340px,1fr);gap:32px;padding-top:28px}.stagewrap{position:sticky;top:16px;align-self:start}}
 .stage{perspective:1800px;filter:drop-shadow(0 12px 16px rgb(60 40 10/.28)) drop-shadow(0 1px 1px rgb(40 25 5/.25))}
-.card{display:grid;aspect-ratio:3/2;transform-style:preserve-3d;transition:transform .7s cubic-bezier(.3,.7,.2,1)}
+.card{display:grid;aspect-ratio:3/2;transform-style:preserve-3d;transition:transform .8s cubic-bezier(.65,0,.35,1)}
 .card.flip{transform:rotateY(180deg)}
 .card canvas{grid-area:1/1;width:100%;height:100%;display:block;backface-visibility:hidden;-webkit-backface-visibility:hidden;touch-action:none;cursor:grab}
 .card canvas.empty{cursor:pointer}
@@ -228,8 +253,8 @@ dialog p{margin:0 0 14px;color:var(--mut)}
 .opts{display:grid;gap:8px}
 .opts .btn{text-align:start;padding:10px 14px;min-height:56px}
 .opts small{display:block;color:var(--mut)}
-#toast{position:fixed;inset-inline:0;bottom:20px;margin:auto;width:max-content;max-width:90vw;background:#22314f;color:#f6ecd6;padding:10px 16px;border-radius:999px;font-size:15px;opacity:0;transition:opacity .25s;pointer-events:none}
-#toast.on{opacity:1}
+#toast{transform:translateY(12px);inset-inline:0;bottom:20px;margin:auto;width:max-content;max-width:90vw;background:#22314f;color:#f6ecd6;padding:10px 16px;border-radius:999px;font-size:15px;opacity:0;transition:opacity .35s cubic-bezier(.22,1,.36,1),transform .35s cubic-bezier(.22,1,.36,1);pointer-events:none;position:fixed}
+#toast.on{opacity:1;transform:none}
 </style>
 <dialog id="perm" aria-labelledby="permh">
   <h2 id="permh">Allow access to a photo?</h2>
@@ -257,7 +282,7 @@ dialog p{margin:0 0 14px;color:var(--mut)}
 </dialog>
 <style>
 #intro{max-width:none;max-height:none;width:100%;height:100%;margin:0;padding:0;border:0;border-radius:0;background:var(--grain),var(--bg);color:var(--ink);box-shadow:none}
-#intro[open]{display:flex;flex-direction:column}
+#intro[open]{display:flex;flex-direction:column;animation:fade .5s cubic-bezier(.22,1,.36,1)}
 #intro::backdrop{background:#22314f}
 .ib{display:flex;justify-content:space-between;align-items:center;padding:12px 16px 0;max-width:640px;width:100%;margin:0 auto}
 .ib span{font:700 30px/1 "Caveat",cursive;color:var(--head)}
@@ -273,6 +298,9 @@ dialog p{margin:0 0 14px;color:var(--mut)}
 .dots button::after{content:"";width:10px;height:10px;border-radius:50%;border:2px solid var(--acc)}
 .dots button[aria-current=true]::after{background:var(--acc)}
 #inext{justify-self:end}
+.arw{width:56px;height:56px;min-height:56px;padding:0;border-radius:50%;display:grid;place-items:center}
+.arw svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+#inext.go{width:auto;border-radius:999px;padding:0 22px;display:flex;gap:8px}
 </style>
 <dialog id="intro" aria-labelledby="ih0">
   <div class="ib"><span aria-hidden="true">Postcard</span><button class="btn" id="iskip">Skip</button></div>
@@ -299,9 +327,9 @@ dialog p{margin:0 0 14px;color:var(--mut)}
     </section>
   </div>
   <div class="inav">
-    <button class="btn" id="iprev">Back</button>
+    <button class="btn arw" id="iprev" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7M8 12h12"/></svg></button>
     <div class="dots" id="idots"></div>
-    <button class="btn pri" id="inext">Next</button>
+    <button class="btn pri arw" id="inext" aria-label="Next"></button>
   </div>
 </dialog>
 <p id="toast" role="status" aria-live="polite"></p>
@@ -752,10 +780,18 @@ addEventListener('offline',()=>toast('You\'re offline. Everything still works.')
 const intro=$('#intro'),track=$('#slides'),slides=$$('.slide'),dots=$('#idots');
 dots.innerHTML=slides.map((_,i)=>`<button aria-label="Go to step ${i+1}"></button>`).join('');
 let si=0;
-const goSlide=i=>{si=clamp(i,0,slides.length-1);track.scrollTo({left:si*track.clientWidth,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})};
+const bez=(x1,y1,x2,y2)=>{const A=(a,b)=>1-3*b+3*a,B=(a,b)=>3*b-6*a,C=a=>3*a,f=(t,a,b)=>((A(a,b)*t+B(a,b))*t+C(a))*t,d=(t,a,b)=>3*A(a,b)*t*t+2*B(a,b)*t+C(a);
+  return x=>{if(x<=0||x>=1)return x;let t=x;for(let i=0;i<8;i++){const e=f(t,x1,x2)-x,g=d(t,x1,x2);if(Math.abs(e)<1e-5||Math.abs(g)<1e-6)break;t-=e/g}return f(clamp(t,0,1),y1,y2)}};
+const EASE=bez(.65,0,.35,1);let tw=0;
+const goSlide=i=>{si=clamp(i,0,slides.length-1);const to=si*track.clientWidth,from=track.scrollLeft;cancelAnimationFrame(tw);
+  if(matchMedia('(prefers-reduced-motion:reduce)').matches||from===to){track.scrollLeft=to;return}
+  track.style.scrollSnapType='none';const t0=performance.now(),D=560;
+  const step=now=>{const k=Math.min(1,(now-t0)/D);track.scrollLeft=from+(to-from)*EASE(k);if(k<1)tw=requestAnimationFrame(step);else track.style.scrollSnapType=''};tw=requestAnimationFrame(step)};
 function introSync(){si=Math.round(track.scrollLeft/Math.max(1,track.clientWidth));
   [...dots.children].forEach((d,i)=>d.setAttribute('aria-current',i===si));
-  $('#iprev').style.visibility=si?'visible':'hidden';$('#inext').textContent=si===slides.length-1?'Start making':'Next'}
+  $('#iprev').style.visibility=si?'visible':'hidden';const last=si===slides.length-1,n=$('#inext');
+  if(n.dataset.last!==String(last)){n.dataset.last=last;n.classList.toggle('go',last);n.setAttribute('aria-label',last?'Start making':'Next');
+    n.innerHTML=(last?'<span>Start making</span>':'')+'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7M4 12h12"/></svg>'}}
 track.addEventListener('scroll',()=>requestAnimationFrame(introSync),{passive:true});
 dots.onclick=e=>{const i=[...dots.children].indexOf(e.target.closest('button'));if(i>=0)goSlide(i)};
 const closeIntro=()=>{store.set('pc.intro','1');intro.close()};
@@ -766,12 +802,12 @@ intro.addEventListener('cancel',()=>store.set('pc.intro','1'));
 intro.addEventListener('keydown',e=>{if(e.key==='ArrowRight'){e.preventDefault();goSlide(si+1)}if(e.key==='ArrowLeft'){e.preventDefault();goSlide(si-1)}});
 const openIntro=()=>{intro.showModal();track.scrollLeft=0;si=0;introSync();$('#inext').focus()};
 $('#help').onclick=openIntro;
-function hideSplash(){const sp=$('#splash');if(!sp||sp.classList.contains('out'))return;sp.classList.add('out');setTimeout(()=>sp.remove(),600);if(!store.get('pc.intro'))openIntro()}
-setTimeout(hideSplash,4000);
+function hideSplash(){const sp=$('#splash');if(!sp||sp.classList.contains('out'))return;sp.classList.add('out');setTimeout(()=>sp.remove(),800);if(!store.get('pc.intro'))openIntro()}
+setTimeout(hideSplash,5000);
 
 /* boot */
 syncUI();hist=[JSON.stringify(S)];render();framesDraw();trayDraw();
-Promise.all(FONTS.map(f=>document.fonts.load(`40px "${f.n}"`))).catch(()=>{}).then(()=>{render();trayDraw();setTimeout(hideSplash,Math.max(0,1100-performance.now()))});
+Promise.all(FONTS.map(f=>document.fonts.load(`40px "${f.n}"`))).catch(()=>{}).then(()=>{render();trayDraw();setTimeout(hideSplash,Math.max(0,(matchMedia('(prefers-reduced-motion:reduce)').matches?1200:3100)-performance.now()))});
 const ph=store.get('pc.photo');
 if(ph){const img=new Image();img.onload=()=>{setSrc(img);adjust();syncUI();render()};img.src=ph}
 }
