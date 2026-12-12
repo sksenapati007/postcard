@@ -26,10 +26,23 @@ button,input,select,textarea{font:inherit;color:inherit}
 [hidden]{display:none!important}
 :focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#splash{position:fixed;inset:0;z-index:50;display:grid;place-items:center;align-content:center;gap:10px;background:#22314f;color:#f6ecd6;text-align:center;transition:opacity .45s ease,visibility .45s}
+#splash::before,#splash::after{content:"";position:fixed;inset-inline:0;height:12px;background:repeating-linear-gradient(-45deg,#b8372e 0 14px,#f6ecd6 14px 22px,#2f4f8f 22px 36px,#f6ecd6 36px 44px)}
+#splash::before{top:0}#splash::after{bottom:0}
+#splash.out{opacity:0;visibility:hidden}
+#splash svg{width:132px;height:auto;animation:drop .7s cubic-bezier(.2,.8,.2,1.2) both}
+#splash b{font:700 64px/1 "Caveat",cursive;letter-spacing:.5px}
+#splash i{font:italic 18px/1.3 Georgia,serif;opacity:.85}
+@keyframes drop{from{transform:translateY(-14px) rotate(-8deg);opacity:0}to{transform:none;opacity:1}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
+<div id="splash" aria-hidden="true">
+  <svg viewBox="0 0 132 160"><rect x="6" y="6" width="120" height="148" fill="#f6ecd6" stroke="#22314f" stroke-width="10" stroke-dasharray="0 15" stroke-linecap="round"/><rect x="20" y="20" width="92" height="96" fill="#7d93a3"/><path d="M20 116 50 74 70 96 84 84 112 116Z" fill="#c79a58"/><circle cx="88" cy="46" r="10" fill="#f2c230"/><text x="66" y="142" text-anchor="middle" font-family="Georgia,serif" font-size="13" font-style="italic" fill="#22314f">Postage</text></svg>
+  <b>Postcard</b>
+  <i>Photo postcards, written by hand</i>
+</div>
 
 <style>
 header{background:var(--navy);color:#f6ecd6;border-top:9px solid transparent;border-image:repeating-linear-gradient(-45deg,#b8372e 0 14px,#f6ecd6 14px 22px,#2f4f8f 22px 36px,#f6ecd6 36px 44px) 9;box-shadow:0 2px 0 rgb(0 0 0/.15)}
@@ -42,6 +55,7 @@ h1{font:700 42px/1.05 "Caveat",cursive;margin:0 auto 0 0;letter-spacing:.5px}
 <header>
   <div class="bar">
     <h1>Postcard</h1>
+    <button class="hb" id="help" aria-label="How it works">?</button>
     <button class="hb" id="inst" hidden>Install</button>
     <button class="hb" id="undo" disabled>Undo</button>
     <button class="hb pri" id="send">Send</button>
@@ -150,6 +164,7 @@ details>div{display:grid;gap:4px}
   <fieldset data-side="front">
     <legend id="framelbl">Border</legend>
     <div class="frames" id="frames" role="radiogroup" aria-labelledby="framelbl"></div>
+    <label class="row" id="bwrow">Thickness<input type="range" data-k="bw" min="12" max="180"><output id="bwo"></output></label>
   </fieldset>
 
   <fieldset data-side="front">
@@ -233,6 +248,55 @@ dialog p{margin:0 0 14px;color:var(--mut)}
   </div>
   <div class="acts"><button class="btn" id="outx">Close</button></div>
 </dialog>
+<style>
+#intro{max-width:none;max-height:none;width:100%;height:100%;margin:0;padding:0;border:0;border-radius:0;background:var(--grain),var(--bg);color:var(--ink);box-shadow:none}
+#intro[open]{display:flex;flex-direction:column}
+#intro::backdrop{background:#22314f}
+.ib{display:flex;justify-content:space-between;align-items:center;padding:12px 16px 0;max-width:640px;width:100%;margin:0 auto}
+.ib span{font:700 30px/1 "Caveat",cursive;color:var(--head)}
+.slides{flex:1;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;max-width:640px;width:100%;margin:0 auto}
+.slides::-webkit-scrollbar{display:none}
+.slide{flex:0 0 100%;scroll-snap-align:center;display:grid;align-content:center;justify-items:center;gap:14px;padding:12px 28px;text-align:center}
+.slide svg{width:min(78vw,340px);height:auto;filter:drop-shadow(0 10px 14px rgb(60 40 10/.25))}
+.slide h2{font:italic 600 30px/1.15 Georgia,serif;color:var(--head);margin:8px 0 0}
+.slide p{margin:0;max-width:34ch;color:var(--mut);font-size:17px}
+.inav{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px;padding:12px 20px calc(20px + env(safe-area-inset-bottom));max-width:640px;width:100%;margin:0 auto}
+.dots{display:flex;gap:4px}
+.dots button{width:44px;height:44px;display:grid;place-items:center;border:0;background:none;cursor:pointer;padding:0}
+.dots button::after{content:"";width:10px;height:10px;border-radius:50%;border:2px solid var(--acc)}
+.dots button[aria-current=true]::after{background:var(--acc)}
+#inext{justify-self:end}
+</style>
+<dialog id="intro" aria-labelledby="ih0">
+  <div class="ib"><span aria-hidden="true">Postcard</span><button class="btn" id="iskip">Skip</button></div>
+  <div class="slides" id="slides">
+    <section class="slide" aria-roledescription="slide" aria-label="1 of 4">
+      <svg viewBox="0 0 300 200" aria-hidden="true"><rect x="10" y="10" width="280" height="180" fill="#fffcf4" stroke="#ece2cb" stroke-width="12" stroke-dasharray="0 17" stroke-linecap="round"/><rect x="30" y="30" width="240" height="140" fill="#7d93a3"/><path d="M30 170 105 92 150 136 190 104 270 170Z" fill="#c79a58"/><circle cx="215" cy="66" r="15" fill="#f2c230"/><text x="150" y="152" text-anchor="middle" font-family="Caveat,cursive" font-size="28" fill="#fff">Greetings from Goa</text><circle cx="242" cy="140" r="16" fill="none" stroke="#22314f" stroke-width="3" stroke-dasharray="4 4"/></svg>
+      <h2 id="ih0">Make it yours</h2>
+      <p>Pick a photo and frame it with a vintage border: perforated stamp, scalloped, pinked or deckled. Drag to frame, pinch to zoom, and place a caption anywhere.</p>
+    </section>
+    <section class="slide" aria-roledescription="slide" aria-label="2 of 4">
+      <svg viewBox="0 0 300 200" aria-hidden="true"><rect x="10" y="10" width="280" height="180" fill="#fffcf4"/><path d="M168 34V172" stroke="#d6cdbb" stroke-width="2"/><g fill="none" stroke="#1f2a5c" stroke-width="2.4" stroke-linecap="round"><path d="M30 46c6-8 10 6 16-2s8 4 14-2 8 6 14 0"/><path d="M30 72c8-6 12 6 20 0s10 5 18-1 10 6 18 0 10 4 18-2 8 5 14 0"/><path d="M30 92c8-6 12 6 20 0s10 5 18-1 10 6 18 0 10 4 18-2"/><path d="M30 112c8-6 12 6 20 0s10 5 18-1 10 6 18 0 10 4 18-2 8 5 14 0"/><path d="M30 146c6-8 10 6 16-2s8 4 14-2"/><path d="M46 164c10-14 16 8 26-4 6-8 10 6 18-2"/></g><g stroke="#cfc5b1" stroke-width="2"><path d="M182 118H272M182 140H272M182 162H272"/></g><path d="M226 60l44-30 8 8-44 30-12 4z" fill="#a8322a"/></svg>
+      <h2>Write it by hand</h2>
+      <p>Flip the card and write in one of six handwriting fonts. Start from a template, choose your ink, and sign it with your finger.</p>
+    </section>
+    <section class="slide" aria-roledescription="slide" aria-label="3 of 4">
+      <svg viewBox="0 0 300 200" aria-hidden="true"><rect x="10" y="10" width="280" height="180" fill="#fffcf4"/><rect x="214" y="24" width="56" height="68" fill="#fff" stroke="#fffcf4" stroke-width="6" stroke-dasharray="0 9" stroke-linecap="round"/><rect x="221" y="31" width="42" height="44" fill="#2f5d50"/><text x="242" y="60" text-anchor="middle" font-family="Georgia,serif" font-size="20" font-weight="700" fill="#f4e6c1">5</text><g fill="none" stroke="rgb(38 40 62/.65)" stroke-width="2.4"><circle cx="206" cy="66" r="22"/><circle cx="206" cy="66" r="17"/><path d="M230 54c10-4 20 4 30 0s16 4 26 0M230 64c10-4 20 4 30 0s16 4 26 0M230 74c10-4 20 4 30 0s16 4 26 0"/></g><path d="M70 150c-18-13-26-22-26-32 0-8 6-13 13-13 5 0 9 3 13 7 4-4 8-7 13-7 7 0 13 5 13 13 0 10-8 19-26 32z" fill="#c8283f"/><path d="M130 60l7 19h20l-16 12 6 20-17-12-17 12 6-20-16-12h20z" fill="#e19a1c"/><rect x="150" y="130" width="96" height="40" rx="6" fill="#22437f"/><text x="198" y="155" text-anchor="middle" font-family="Georgia,serif" font-style="italic" font-weight="700" font-size="14" fill="#f6ecd6">Par avion</text></svg>
+      <h2>Stamp and decorate</h2>
+      <p>Your photo becomes the stamp, with today's postmark. Add stickers like air-mail labels, hearts and stars, then drag them where you like.</p>
+    </section>
+    <section class="slide" aria-roledescription="slide" aria-label="4 of 4">
+      <svg viewBox="0 0 300 200" aria-hidden="true"><g transform="rotate(-8 110 110)"><rect x="30" y="50" width="160" height="106" fill="#fffcf4"/><rect x="42" y="62" width="136" height="82" fill="#7d93a3"/><path d="M42 144 92 98 120 124 140 108 178 144Z" fill="#c79a58"/></g><g transform="rotate(6 190 120)"><rect x="110" y="70" width="160" height="106" fill="#fffcf4"/><path d="M190 80V166" stroke="#d6cdbb" stroke-width="2"/><g fill="none" stroke="#1f2a5c" stroke-width="2" stroke-linecap="round"><path d="M122 96c6-5 9 4 15-1s8 4 14-1 8 4 14-1M122 112c6-5 9 4 15-1s8 4 14-1 8 4 14-1M122 128c6-5 9 4 15-1s8 4 14-1"/></g></g><path d="M214 26l70-14-28 58-12-22z" fill="#f6ecd6" stroke="#22314f" stroke-width="3" stroke-linejoin="round"/><path d="M244 48l40-36" stroke="#22314f" stroke-width="3"/></svg>
+      <h2>Send it anywhere</h2>
+      <p>Share both sides, or one combined image, to WhatsApp, Messages or email. Your photos never leave your phone, and the app works offline.</p>
+    </section>
+  </div>
+  <div class="inav">
+    <button class="btn" id="iprev">Back</button>
+    <div class="dots" id="idots"></div>
+    <button class="btn pri" id="inext">Next</button>
+  </div>
+</dialog>
 <p id="toast" role="status" aria-live="polite"></p>
 
 <script>
@@ -241,7 +305,7 @@ const W=1500,H=1000,$=s=>document.querySelector(s),$$=s=>[...document.querySelec
 const FONTS=[{n:'Caveat',k:1,lh:1.22},{n:'Homemade Apple',k:.62,lh:1.8},{n:'Dancing Script',k:.9,lh:1.3},{n:'Great Vibes',k:1.05,lh:1.25},{n:'Kalam',k:.78,lh:1.5},{n:'La Belle Aurore',k:.9,lh:1.45}];
 const INKS=[['Blue-black','#1f2a5c'],['Black','#1b1b1b'],['Sepia','#6b3a1c'],['Green','#1e5a3a'],['Red','#a3162b']];
 const CAPC=[['White','#ffffff'],['Cream','#f4e6c1'],['Navy','#1f2a5c'],['Black','#1b1b1b'],['Red','#a3162b']];
-const FRAMES=[['none','None',0],['white','Classic',44],['perf','Stamp',64],['scallop','Scalloped',62],['zigzag','Pinked',58],['deckle','Deckled',54],['engraved','Engraved',84]];
+const FRAMES=[['none','None',0,0],['white','Classic',44,12],['perf','Stamp',64,34],['scallop','Scalloped',62,44],['zigzag','Pinked',58,30],['deckle','Deckled',54,34],['engraved','Engraved',84,56]];
 const TPL=[
  ['Travel','Greetings from [place]!\n\nThe weather is lovely, the food is even better, and every street seems to have a story. I thought of you today and wanted to send a little piece of it your way.\n\nWish you were here,'],
  ['Birthday','Happy birthday!\n\nAnother year of you is something worth celebrating. I hope your day is full of good food, good people and at least one lovely surprise.\n\nWith love,'],
@@ -251,7 +315,7 @@ const TPL=[
  ['Congratulations','Congratulations!\n\nAll that hard work paid off, and nobody deserves it more. Take a moment to enjoy it before the next big adventure.\n\nCheers,'],
  ['Get well','Get well soon\n\nSending you rest, comfort and plenty of good tea. Take it slowly and let others look after you for a change.\n\nTake care,']];
 const CARD='#fffcf4',EMPTY='#efe5cf';
-const def=()=>({side:'front',zoom:1,ox:0,oy:0,b:0,c:0,w:0,s:0,frame:'perf',
+const def=()=>({side:'front',zoom:1,ox:0,oy:0,b:0,c:0,w:0,s:0,frame:'perf',bw:64,
   cap:'',capFont:'Caveat',capSize:110,capColor:'#ffffff',capX:W/2,capY:H-170,
   msg:'',font:'Caveat',size:58,ink:'#1f2a5c',nat:true,to:['','',''],stamp:'photo',pm:true,st:[],sig:null});
 const store={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{localStorage.setItem(k,v);return true}catch{return false}},del(k){try{localStorage.removeItem(k)}catch{}}};
@@ -347,7 +411,8 @@ function engrave(x,a){
   x.fillStyle='#6b5a3e';for(const [cx,cy] of [[a.x-24,a.y-24],[a.x+a.w+24,a.y-24],[a.x-24,a.y+a.h+24],[a.x+a.w+24,a.y+a.h+24]]){x.beginPath();x.moveTo(cx,cy-10);x.lineTo(cx+10,cy);x.lineTo(cx,cy+10);x.lineTo(cx-10,cy);x.fill()}
   x.restore();
 }
-const photoArea=()=>{const m=frameOf(S.frame)[2];return{x:m,y:m,w:W-2*m,h:H-2*m}};
+const margin=()=>{const f=frameOf(S.frame);return f[0]==='none'?0:Math.max(f[3],S.bw)};
+const photoArea=()=>{const m=margin();return{x:m,y:m,w:W-2*m,h:H-2*m}};
 function cover(iw,ih,a,z,ox,oy){
   const k=Math.max(a.w/iw,a.h/ih)*z,dw=iw*k,dh=ih*k,mx=(dw-a.w)/2,my=(dh-a.h)/2;
   return {dw,dh,ox:clamp(ox,-mx,mx),oy:clamp(oy,-my,my),dx:a.x+(a.w-dw)/2,dy:a.y+(a.h-dh)/2};
@@ -497,9 +562,11 @@ function syncUI(){
   $$('[data-to]').forEach(e=>e.value=S.to[+e.dataset.to]||'');
   $$('input[type=radio]').forEach(e=>{if(e.name in S)e.checked=S[e.name]===e.value});
   $('#sigdel').hidden=!S.sig;$('#sigbtn').textContent=S.sig?'Redraw signature':'Draw signature';
+  bwSync();
   $('#pick').textContent=src?'Change photo':'Choose photo';$('#auto').disabled=!src;
   setSide(S.side,true);syncSel();
 }
+function bwSync(){const none=S.frame==='none',r=$('[data-k=bw]');r.disabled=none;$('#bwrow').style.opacity=none?.5:1;const m=margin();$('#bwo').textContent=none?'–':Math.round(m/W*1000)/10+'%';if(!none)r.value=m}
 function syncSel(){
   const t=S.st.find(t=>t.id===sel);$('#selbox').hidden=!t;if(!t)return;
   $('#ssz').value=t.s;$('#sszo').textContent=Math.round(t.s);const d=Math.round(t.r*180/Math.PI);$('#srot').value=d;$('#sroto').textContent=d+'°';
@@ -514,9 +581,10 @@ function setSide(s,quiet){
 
 /* ---------- build controls ---------- */
 $('#frames').innerHTML=FRAMES.map(([k,n])=>`<label class="opt"><input type="radio" name="frame" value="${k}"><canvas width="120" height="80" data-fr="${k}" aria-hidden="true"></canvas><span>${n}</span></label>`).join('');
-function framesDraw(){$$('[data-fr]').forEach(c=>{const x=c.getContext('2d'),k=c.dataset.fr,m=frameOf(k)[2];x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,120,80);x.scale(.08,.08);
-  if(k!=='none')edge(x,k,CARD);x.fillStyle='#7d93a3';x.fillRect(m,m,W-2*m,H-2*m);x.fillStyle='#c79a58';x.beginPath();x.moveTo(m,H-m);x.lineTo(W*.4,H*.45);x.lineTo(W*.62,H*.7);x.lineTo(W*.78,H*.55);x.lineTo(W-m,H-m);x.fill();
-  if(k==='engraved')engrave(x,{x:m,y:m,w:W-2*m,h:H-2*m})})}
+function framesDraw(){$$('[data-fr]').forEach(c=>{const x=c.getContext('2d'),k=c.dataset.fr,m=frameOf(k)[2];x.setTransform(1,0,0,1,0,0);x.globalCompositeOperation='source-over';x.clearRect(0,0,120,80);x.scale(.25,.25);x.translate(40,40);
+  if(k!=='none')edge(x,k,CARD);x.fillStyle='#7d93a3';x.fillRect(m,m,W-2*m,H-2*m);x.fillStyle='#c79a58';x.beginPath();x.moveTo(m,H-m);x.lineTo(150,190);x.lineTo(260,270);x.lineTo(340,220);x.lineTo(W-m,H-m);x.fill();
+  if(k==='engraved')engrave(x,{x:m,y:m,w:W-2*m,h:H-2*m});
+  x.setTransform(1,0,0,1,0,0);x.globalCompositeOperation='destination-over';x.fillStyle='#d8c9a6';x.fillRect(0,0,120,80);x.globalCompositeOperation='source-over'})}
 $('#fonts').innerHTML=FONTS.map(f=>`<label class="opt" style="font-family:'${f.n}',cursive;font-size:${Math.round(27*f.k)}px"><input type="radio" name="font" value="${f.n}"><span>Dear friend</span><span class="sr">${f.n}</span></label>`).join('');
 $('#tpls').innerHTML=TPL.map(([n],i)=>`<button data-tpl="${i}">${n}</button>`).join('');
 $('#tpls').onclick=e=>{const b=e.target.closest('[data-tpl]');if(!b)return;commit();S.msg=TPL[+b.dataset.tpl][1];$('[data-k=msg]').value=S.msg;render();commit();
@@ -534,10 +602,11 @@ document.addEventListener('input',e=>{
   const t=e.target,k=t.dataset.k;
   if(k){S[k]=t.type==='checkbox'?t.checked:t.type==='range'?+t.value:t.value;
     const o=$(`[data-o="${k}"]`);if(o)o.textContent=k==='zoom'?(+t.value).toFixed(1)+'×':t.value;
+    if(k==='bw')bwSync();
     if('bcws'.includes(k)&&k.length===1)adjustSoon();else render();
     if(t.tagName!=='INPUT'||t.type==='text'||t.type==='checkbox')scheduleCommit();return}
   if(t.dataset.to){S.to[+t.dataset.to]=t.value;render();scheduleCommit();return}
-  if(t.type==='radio'&&t.name in S){S[t.name]=t.value;render();commit();return}
+  if(t.type==='radio'&&t.name in S){S[t.name]=t.value;if(t.name==='frame'){S.bw=frameOf(t.value)[2]||S.bw;bwSync()}render();commit();return}
 });
 let cq=0;const scheduleCommit=()=>{clearTimeout(cq);cq=setTimeout(commit,500)};
 document.addEventListener('change',e=>{if(e.target.type==='range'&&e.target.dataset.k)commit()});
@@ -665,9 +734,30 @@ if('serviceWorker' in navigator&&top_&&(location.protocol==='https:'||location.h
 }
 addEventListener('offline',()=>toast('You\'re offline. Everything still works.'));
 
+/* splash + intro */
+const intro=$('#intro'),track=$('#slides'),slides=$$('.slide'),dots=$('#idots');
+dots.innerHTML=slides.map((_,i)=>`<button aria-label="Go to step ${i+1}"></button>`).join('');
+let si=0;
+const goSlide=i=>{si=clamp(i,0,slides.length-1);track.scrollTo({left:si*track.clientWidth,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})};
+function introSync(){si=Math.round(track.scrollLeft/Math.max(1,track.clientWidth));
+  [...dots.children].forEach((d,i)=>d.setAttribute('aria-current',i===si));
+  $('#iprev').style.visibility=si?'visible':'hidden';$('#inext').textContent=si===slides.length-1?'Start making':'Next'}
+track.addEventListener('scroll',()=>requestAnimationFrame(introSync),{passive:true});
+dots.onclick=e=>{const i=[...dots.children].indexOf(e.target.closest('button'));if(i>=0)goSlide(i)};
+const closeIntro=()=>{store.set('pc.intro','1');intro.close()};
+$('#iprev').onclick=()=>goSlide(si-1);
+$('#inext').onclick=()=>si===slides.length-1?closeIntro():goSlide(si+1);
+$('#iskip').onclick=closeIntro;
+intro.addEventListener('cancel',()=>store.set('pc.intro','1'));
+intro.addEventListener('keydown',e=>{if(e.key==='ArrowRight'){e.preventDefault();goSlide(si+1)}if(e.key==='ArrowLeft'){e.preventDefault();goSlide(si-1)}});
+const openIntro=()=>{intro.showModal();track.scrollLeft=0;si=0;introSync();$('#inext').focus()};
+$('#help').onclick=openIntro;
+function hideSplash(){const sp=$('#splash');if(!sp||sp.classList.contains('out'))return;sp.classList.add('out');setTimeout(()=>sp.remove(),600);if(!store.get('pc.intro'))openIntro()}
+setTimeout(hideSplash,4000);
+
 /* boot */
 syncUI();hist=[JSON.stringify(S)];render();framesDraw();trayDraw();
-Promise.all(FONTS.map(f=>document.fonts.load(`40px "${f.n}"`))).catch(()=>{}).then(()=>{render();trayDraw()});
+Promise.all(FONTS.map(f=>document.fonts.load(`40px "${f.n}"`))).catch(()=>{}).then(()=>{render();trayDraw();setTimeout(hideSplash,Math.max(0,1100-performance.now()))});
 const ph=store.get('pc.photo');
 if(ph){const img=new Image();img.onload=()=>{setSrc(img);adjust();syncUI();render()};img.src=ph}
 }
