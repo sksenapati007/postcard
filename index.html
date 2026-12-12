@@ -819,11 +819,12 @@ track.tabIndex=-1;
 const openIntro=()=>{intro.showModal();track.scrollLeft=0;si=0;introSync();track.focus({preventScroll:true})};
 $('#help').onclick=openIntro;
 function hideSplash(){const sp=$('#splash');if(!sp||sp.classList.contains('out'))return;sp.classList.add('out');setTimeout(()=>sp.remove(),800);if(!store.get('pc.intro'))openIntro()}
-setTimeout(hideSplash,5000);
+setTimeout(hideSplash,6500);
+$('#splash').addEventListener('click',()=>{if(performance.now()>1500)hideSplash()});
 
 /* boot */
 syncUI();hist=[JSON.stringify(S)];render();framesDraw();trayDraw();
-Promise.all(FONTS.map(f=>document.fonts.load(`40px "${f.n}"`))).catch(()=>{}).then(()=>{render();trayDraw();setTimeout(hideSplash,Math.max(0,(matchMedia('(prefers-reduced-motion:reduce)').matches?1200:3100)-performance.now()))});
+Promise.all(FONTS.map(f=>document.fonts.load(`40px "${f.n}"`))).catch(()=>{}).then(()=>{render();trayDraw();setTimeout(hideSplash,Math.max(0,(matchMedia('(prefers-reduced-motion:reduce)').matches?1500:4200)-performance.now()))});
 const ph=store.get('pc.photo');
 if(ph){const img=new Image();img.onload=()=>{setSrc(img);adjust();syncUI();render()};img.src=ph}
 }
